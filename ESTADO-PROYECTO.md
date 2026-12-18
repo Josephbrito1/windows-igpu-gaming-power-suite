@@ -1,0 +1,55 @@
+# ESTADO DEL PROYECTO — Optimización Laptop & Router (Joseph)
+
+Última actualización: `2026-12-18`
+
+## 1. Usuario y Hardware
+- **Nombre:** Joseph (carpeta física de Windows: `C:\Users\Josep`, **no** renombrar rutas).
+- **Equipo:** `JOSEPHBRITO` — `Intel Core Ultra 5 225U` (14 hilos), iGPU `Intel(R) Graphics` (driver `32.0.101.8826`, `128 MiB` dedicados + `3,788 MiB` compartidos).
+- **RAM usable:** `7,576 MB` (`7.40 GiB`) + pagefile `16,384 MB` (`C:\pagefile.sys`).
+- **Seguridad (NO tocar nunca):** `Cynet*`, `vanta*`, `osquery*`, servicio `Netbird`, `Teramind` durante horario laboral.
+- **Permisos:** explicar siempre en 1 línea corta en español para qué sirve cualquier permiso antes de pedirlo.
+
+## 2. Router (`Nokia G-0126G-A` + Mini UPS 10,000 mAh)
+- Panel `http://192.168.0.1` optimizado: banda `5 GHz` (160 MHz) desactivada, `2.4 GHz` SSID `Friday` activo al `50%` TX y `MU-MIMO OFF`, LEDs `OFF`.
+- Consumo reducido de ~`7.8 W` a ~`5.2 W` (~6 h de autonomía en Mini UPS).
+
+## 3. Modo Apagón (Snorlax pixel art)
+- Carpeta operativa: `C:\Users\Josep\.gemini\antigravity\scratch\modo-apagon\` (espejo limpio versionado en `optimizar-ram\modo-apagon\`).
+- Plan de energía DC personalizado: `d4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f70` (`PERFBOOSTMODE=3`, `PROCFREQMAX=1800/2200/2800`, `VIDEOIDLE=180s`, EcoQoS en 5 procesos secundarios, `PowerToys.AlwaysOnTop` protegido).
+- Vigilante nativo C#: `ModoApagonWatcher.exe` (`WM_POWERBROADCAST`, resincronización al arrancar).
+- Acceso directo escritorio: `C:\Users\Josep\OneDrive\Desktop\Modo Apagón.lnk`.
+- Validado en uso real el `2026-12-18` durante **6h 24m**.
+
+## 4. Modo Trabajo (Piplup pixel art)
+- Scripts: `C:\Users\Josep\.gemini\antigravity\scratch\optimizar-ram\modo-trabajo.ps1` + `Abrir-ModoTrabajo.vbs`.
+- Acceso directo: `C:\Users\Josep\OneDrive\Desktop\Modo Trabajo.lnk`.
+- Abre `PowerToys`, `NetBird`, `ODB-Client.exe` (sin consola visible), `LogCounter` y `Brave Work (Profile 4)` sin duplicar pestañas; URLs laborales externalizadas en `work-urls.local.json` (excluido de Git; plantilla en `work-urls.example.json`).
+- Saluda a **Joseph** con Piplup animado y se cierra solo en 4 s (`0 MB` en segundo plano).
+
+## 5. Modo Juego `v9` VRAM-Safe (Oshawott animado)
+- Carpeta: `C:\Users\Josep\.gemini\antigravity\scratch\optimizar-ram\`
+- Acceso directo: `C:\Users\Josep\OneDrive\Desktop\Modo Juego.lnk` (`Abrir-ModoJuego.vbs` → `modo-juego.ps1`).
+- Guardián nativo C#: `fh4-guardian.exe` (`fh4-guardian.cs`, ~4 MB RAM, umbral **`650 MB / 30 s`**, rotación de log `>512 KB`, bloqueo periódico de overlays `GameBar*`, `XboxPcApp*`, `WidgetService`, `PhoneExperienceHost`, actualizadores de navegadores; `explorer`/`svchost`/`ctfmon`/`Xbl*` intactos).
+- **Causa raíz forense del crash `19:05:16` (`v8` → `v9`):**
+  - `CrashReport.xml` confirmó `[CRASH D3D=0x80004005 VRAM=3257/3251MB]` en **`UI_SCENE="PauseMenuTiled"`** con `MinLibre=66MB` (`8.1 min`).
+  - **Descubrimiento clave:** En modo `Custom`, Forza Horizon 4 **regenera `<settings>` desde `<selections>` al arrancar**, sobrescribiendo los recortes manuales de `v8`:
+    - `EnvStreamingTex="1"` revirtió `StreamingPoolSizeMB` de `288` a **`550 MB`** (`DropQualityLevels="1"`).
+    - `ShaderQuality="1"` reactivó **`UIHUDGlassCaptureEnabled="1"`** (buffer de cristal borroso a 1080p justo al abrir el menú de pausa) y **`FWDPlusQuality="High"`**.
+    - `CarLOD="1"` revirtió vinilos a **`2048x2048` con `SSAA=1` y `MSAA=2x`**.
+    - `LensEffects="1"` reactivó **`DepthOfField="1"`**.
+- **Corrección `v9` aplicada:**
+  1. Perfiles `UserConfigSelections-1080p-30fps.xml`, `UserConfigSelections-medio-30fps.xml` y `UserConfigSelections-720p-60fps.xml` alineados en **`<selections>`** y `<settings>` (y archivo vivo `UserConfigSelections` sincronizado): `EnvStreamingTex="0"` (`StreamingPoolSizeMB="310"`, `DropQualityLevels="2"`), `ShaderQuality="0"` (`UIHUDGlassCaptureEnabled="0"`, `FWDPlusQuality="Low"`), `CarLOD="0"` (`1024`, `MSAA=1`), `LensEffects="0"` (`DepthOfField="0"`), `ProceduralQuality="0"`, `SSRQuality="0"`, `CubemapResolution="0"`, `EnvDetail="1"` (`1080p`) / `"0"` (`720p`).
+  2. `modo-juego.ps1` `v9`:
+     - **Oshawott animado (6 frames GDI+)** con sombra dinámica de salto, burbujas/destellos pixel-art, globo de diálogo interactivo saludando a **Joseph** por hora del día, tooltips por perfil y clic para saludo acelerado; liberación GDI+ total en `finally`.
+     - **Autoprueba segura `-SelfTest`** (sin cerrar apps ni lanzar Steam).
+     - Prevención de errores: detecta si `ForzaHorizon4` ya corre antes de tocar XML, cierra guardián huérfano previo, valida XML y quita `ReadOnly`, y verifica la línea de comandos de `steam.exe` para asegurar `-cef-disable-gpu`.
+  3. `fh4-guardian.exe` `v9`: ruta de log relativa a `BaseDirectory`, rotación preventiva (`>512 KB` → 400 líneas), umbral RAM **`650 MB`**, bloqueo periódico de overlays/actualizadores y diagnóstico enriquecido (`[CRASH D3D=... VRAM=.../...MB UI=... TEX=...]`).
+
+## 6. Medidor de Ventana de Contexto
+- Script: `C:\Users\Josep\.gemini\antigravity\scratch\optimizar-ram\Ver-Contexto.ps1` (`-NoGui` para consola rápida).
+
+## 7. Respaldos, Privacidad y GitHub
+- Respaldos XML y registro locales (excluidos de Git): `C:\Users\Josep\.gemini\antigravity\scratch\optimizar-ram\backup-v2\`
+- Configuración laboral local (excluida de Git): `work-urls.local.json` (plantilla pública `work-urls.example.json`).
+- Reversión usuario: `revertir-usuario-v2.ps1` | Reversión admin: `revertir-admin-v2.ps1`, `revertir-parche-fh4-admin.ps1`.
+- Repositorio GitHub: `https://github.com/Josephbrito1/windows-igpu-gaming-power-suite`

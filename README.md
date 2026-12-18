@@ -1,0 +1,131 @@
+# Windows iGPU Gaming & Power Suite
+
+Suite de optimización en **PowerShell 5.1 + C# nativo (.NET Framework 4.x)** diseñada para laptops Windows 10/11 con **`8 GB RAM`** e **iGPU Intel** (probada en un `Intel Core Ultra 5 225U` con `128 MiB` VRAM dedicada + memoria compartida WDDM).
+
+Incluye tres lanzadores visuales con sprites pixel art (**Oshawott**, **Piplup** y **Snorlax**), un guardián nativo en C# (`~4 MB RAM`), un vigilante de energía `WM_POWERBROADCAST`, scripts de reversión y una guía de ahorro energético para router con Mini-UPS.
+
+> **Seguridad:** Ningún script desactiva Windows Defender ni agentes de seguridad corporativa (`Cynet*`, `vanta*`, `osquery*`, servicio `Netbird`), ni borra `GraphicsCache` o partidas guardadas de Forza Horizon 4.
+
+---
+
+## Modulos incluidos
+
+| Módulo | Mascota | Función principal | Consumo en segundo plano |
+| :--- | :---: | :--- | :---: |
+| **Modo Juego `v9` VRAM-Safe** | Oshawott animado | Aplica perfiles XML seguros para VRAM, limpia RAM/DNS/CEF, desactiva overlays y lanza Steam sin GPU CEF junto con `fh4-guardian.exe`. | `~4 MB` (solo jugando) |
+| **Modo Trabajo** | Piplup animado | Cierra residuos de juego, restaura el plan `Balanced` en AC, abre utilidades laborales y Brave Work sin duplicar pestañas. | `0 MB` (se cierra en 4 s) |
+| **Modo Apagón** | Snorlax | Plan de energía DC personalizado + `EcoQoS` en procesos secundarios + vigilante nativo C# por evento `WM_POWERBROADCAST`. | `~3 MB` |
+| **Medidor de Contexto** | — | Lee el uso de tokens de `transcript.jsonl` (`Ver-Contexto.ps1`, `-NoGui` opcional). | `0 MB` |
+
+---
+
+## 1. Modo Juego `v9` VRAM-Safe (Oshawott animado)
+
+### Características principales
+- **Selector visual animado (`modo-juego.ps1`):**
+  - Pre-renderiza **6 frames GDI+** de Oshawott con salto, balanceo, sombra dinámica y destellos/burbujas pixel art.
+  - Globo de diálogo interactivo que saluda según la hora del día, explica cada perfil al pasar el cursor y acelera el saludo al hacer clic en Oshawott.
+  - Libera todos los bitmaps, timers e iconos GDI+ en `finally` (`0 MB` residente tras elegir perfil).
+  - Escrito en **ASCII puro** con escapes Unicode (`[char]0x...`) para evitar mojibake en PowerShell 5.1.
+- **Perfiles VRAM-Safe (`1080p · 30 FPS` y `720p · 60 FPS`):**
+  - `UserConfigSelections-1080p-30fps.xml` (`1920x1080`, `30 FPS`, `FXAA=1`, sombras `Low`, `EnvDetail=1`).
+  - `UserConfigSelections-720p-60fps.xml` (`1280x720`, `60 FPS`, `FXAA=1`, sombras `Off`, `EnvDetail=0`).
+- **Prevención de errores incorporada:**
+  - Evita modificar XML si `ForzaHorizon4.exe` ya está abierto.
+  - Valida sintaxis `[xml]` y quita el atributo `ReadOnly` antes de aplicar el perfil.
+  - Verifica por línea de comandos que `steam.exe` realmente corra con `-cef-disable-gpu -cef-disable-gpu-compositing`; si no, reinicia Steam limpiamente.
+  - Cierra cualquier `fh4-guardian.exe` huérfano previo para que el diagnóstico de `CrashReport.xml` sea exacto.
+  - Cierra `GameBar*`, `XboxPcApp*`, `PresentMonService`, `WidgetService` y `PhoneExperienceHost`, manteniendo intactos `Xbl*`, `explorer`, `svchost` y `ctfmon`.
+- **Guardián nativo `fh4-guardian.exe` (`fh4-guardian.cs`):**
+  - Alivio preventivo de `WorkingSet` cada 30 s cuando la RAM física libre baja de **`650 MB`** (evita que WDDM encoja el `VRAM_BUDGET` de la iGPU).
+  - Bloqueo periódico de overlays (`GameBar*`, `XboxPcApp*`, `WidgetService`, `PhoneExperienceHost`) y actualizadores de navegadores.
+  - Aviso seguro si el juego queda sin responder `>= 30 s` (típico al salir en iGPU).
+  - Diagnóstico automático de `CrashReport.xml` (`D3D`, `VRAM`, `UI_SCENE`, `TEX`) y rotación de `modo-juego.log` cuando supera `512 KB`.
+
+### Caso de estudio forense: `D3D_HR_ERROR=0x80004005` en Forza Horizon 4
+En equipos con `8 GB RAM` e iGPU Intel, el juego reportaba crashes `0xc0000005` (`ForzaHorizon4.exe + 0x0333a9ac`) tras pocos minutos incluso con RAM aparentemente disponible.
+
+1. **`CrashReport.xml` reveló el límite real:** `D3D_HR_ERROR=0x80004005` con `VRAM_USED=3,257 MiB / VRAM_BUDGET=3,251 MiB` (agotamiento >99.9%) en **`UI_SCENE="PauseMenuTiled"`** mientras la RAM libre cayó a `66 MB`. En WDDM, cuando baja la RAM libre, Windows encoge dinámicamente el `VRAM_BUDGET` compartido.
+2. **Por qué no bastaba editar `<settings>`:** Al iniciar en modo `Custom`, Forza Horizon 4 **regenera `<settings>` a partir de `<selections>`**. Ajustes manuales como `StreamingPoolSizeMB="288"` o `UIHUDGlassCaptureEnabled="0"` se revertían automáticamente a:
+   - `EnvStreamingTex="1"` → `StreamingPoolSizeMB="550"` + `DropQualityLevels="1"`.
+   - `ShaderQuality="1"` → `UIHUDGlassCaptureEnabled="1"` (reserva un buffer borroso extra a `1080p` justo al abrir el menú de pausa) + `FWDPlusQuality="High"`.
+   - `CarLOD="1"` → liveries `2048x2048` con `SSAA=1` y `MSAA=2x`.
+   - `LensEffects="1"` → `DepthOfField="1"`.
+3. **Solución definitiva (`v9`):** Se alinearon los selectores maestros **`<selections>`** (`EnvStreamingTex="0"`, `ShaderQuality="0"`, `CarLOD="0"`, `LensEffects="0"`, `SSRQuality="0"`, `ProceduralQuality="0"`, `CubemapResolution="0"`) con `<settings>` nativos (`StreamingPoolSizeMB="310"`, `DropQualityLevels="2"`, `UIHUDGlassCaptureEnabled="0"`, `FWDPlusQuality="Low"`, `DepthOfField="0"`), se elevó el alivio de RAM del guardián a `650 MB` y se bloquearon overlays D3D.
+
+---
+
+## 2. Modo Trabajo (Piplup animado)
+
+- Cierra `ForzaHorizon4`, `Steam` y `fh4-guardian` si quedaron abiertos.
+- Si el equipo está conectado a AC, restaura el plan `Balanced` y sincroniza `Modo Apagón`.
+- Libera temporales desbloqueados (sin tocar `D3DSCache` ni `ShaderCache`) y recorta procesos secundarios.
+- Lanza tus herramientas de trabajo si no están abiertas y abre `Brave Work (Profile 4)` sin duplicar pestañas.
+
+### Configuración de URLs privadas
+Las URLs personales o laborales **no se versionan en Git**. Copia la plantilla y edítala localmente:
+
+```powershell
+Copy-Item work-urls.example.json work-urls.local.json
+```
+
+`work-urls.local.json` está ignorado en `.gitignore` y es leído automáticamente por `modo-trabajo.ps1`, `optimizar-admin-v2.ps1` y `optimizar-admin-v3.ps1`.
+
+---
+
+## 3. Modo Apagón (Snorlax) y Router con Mini-UPS
+
+Carpeta versionada: `modo-apagon/` (espejo limpio sin logs ni `state.json`).
+
+- **Plan de energía DC personalizado:** `d4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f70` (`PERFBOOSTMODE=3`, `PROCFREQMAX=1800/2200/2800`, `VIDEOIDLE=180s`, `EcoQoS` en 5 procesos secundarios).
+- **Vigilante nativo (`ModoApagonWatcher.exe`):** escucha `WM_POWERBROADCAST` para detectar cortes y regresos de luz al instante y resincronizar el plan y el brillo.
+- **Resultado real medido:** **6h 24m** de autonomía en uso real.
+- **Router (`Nokia G-0126G-A` + Mini UPS 10,000 mAh):** desactivar banda `5 GHz` (160 MHz), dejar `2.4 GHz` al `50%` TX con `MU-MIMO OFF` y apagar LEDs redujo el consumo de ~`7.8 W` a ~`5.2 W` (~6 h de autonomía).
+
+---
+
+## 4. Autoprueba, compilación y reversión
+
+### Autoprueba segura de Modo Juego (`-SelfTest`)
+Abre la ventana de Oshawott animado durante `1.5 s`, simula el clic de saludo, libera GDI+, valida los perfiles XML `v9` y comprueba la existencia de `fh4-guardian.exe` **sin cerrar ninguna app ni lanzar Steam**:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\modo-juego.ps1 -SelfTest
+```
+
+### Recompilar los vigilantes nativos C#
+No requieren SDK ni Visual Studio; usan el compilador incluido en Windows:
+
+```powershell
+& "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /out:".\fh4-guardian.exe" ".\fh4-guardian.cs"
+& "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /out:".\modo-apagon\ModoApagonWatcher.exe" ".\modo-apagon\ModoApagonWatcher.cs"
+```
+
+### Reversión completa
+- Cambios de usuario: `.\revertir-usuario-v2.ps1`
+- Políticas y servicios (admin): `.\revertir-admin-v2.ps1`
+- Parche Teredo / Xbox Live (admin): `.\revertir-parche-fh4-admin.ps1`
+- Modo Apagón: `.\modo-apagon\Desinstalar-ModoApagon.cmd`
+
+---
+
+## Estructura del repositorio
+
+```text
+optimizar-ram/
+├── modo-juego.ps1                        # Lanzador v9 con Oshawott animado + -SelfTest
+├── Abrir-ModoJuego.vbs                   # Acceso sin consola visible
+├── fh4-guardian.cs / fh4-guardian.exe    # Guardián nativo C# (~4 MB RAM, umbral 650 MB)
+├── UserConfigSelections-1080p-30fps.xml  # Perfil VRAM-Safe 1080p · 30 FPS
+├── UserConfigSelections-720p-60fps.xml   # Perfil VRAM-Safe 720p · 60 FPS
+├── UserConfigSelections-medio-30fps.xml  # Perfil sincronizado 1080p · 30 FPS
+├── modo-trabajo.ps1                      # Lanzador Piplup animado (0 MB residente)
+├── Abrir-ModoTrabajo.vbs                 # Acceso sin consola visible
+├── work-urls.example.json                # Plantilla de URLs y excepciones Brave
+├── Ver-Contexto.ps1                      # Medidor de ventana de contexto
+├── optimizar-admin-v2.ps1 / v3.ps1       # Políticas de sistema/navegadores y servicios
+├── revertir-*.ps1                        # Scripts de reversión segura
+├── modo-apagon/                          # Espejo limpio de Modo Apagón (Snorlax)
+├── ESTADO-PROYECTO.md                    # Bitácora técnica y métricas reales
+└── *.png / *.ico                         # Sprites e iconos pixel art
+```

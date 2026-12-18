@@ -1,0 +1,9 @@
+# Logs, estado y respaldos locales
+backup-v2/
+*.bak
+*.reg
+*.log
+backup-estado.txt
+last-profile.txt
+state.json
+*.local.json

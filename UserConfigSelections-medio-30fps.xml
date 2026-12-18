@@ -1,0 +1,121 @@
+
+<UserConfig Version="29" HardwareHash="0">
+  <settings>
+    <PresentInterval isDynamic="0" dynamicValue="Default" name="Default" value="2"/>
+    <MonitorRefreshPeriod value="0.016667"/>
+    <ForceAnisoFiltering isDynamic="0" dynamicValue="Default" name="Default" value="0"/>
+    <AnisoSettingBias isDynamic="0" dynamicValue="Default" name="Default" value="-1"/>
+    <EnableShadows isDynamic="0" dynamicValue="Default" name="Default" value="1"/>
+    <EnableForwardPlusShadows isDynamic="0" dynamicValue="Default" name="Default" value="0"/>
+    <CollidableShadows isDynamic="0" dynamicValue="Default" name="Default" value="0"/>
+    <EnvStreamingTex isDynamic="0" dynamicValue="Default" StreamingPoolSizeMB="310" DropQualityLevels="2" UseHighQualityTexturePVS="0"/>
+    <UIScale value="1.000000"/>
+    <CarSpecularCubemapResolution isDynamic="0" dynamicValue="Default" name="Default" value="128"/>
+    <GlobalSpecularCubemapResolution isDynamic="0" dynamicValue="Default" name="Default" value="128"/>
+    <UseCarSpecularCubemapInCockpit isDynamic="0" dynamicValue="Default" name="Default" value="0"/>
+    <CarSpecularCubemapMSAA isDynamic="0" dynamicValue="Default" name="Default" value="0"/>
+    <CubemapDrawDistanceScalar isDynamic="0" dynamicValue="Default" name="Default" value="1.000000"/>
+    <CubemapMeshSizeThresholdScalar isDynamic="0" dynamicValue="Default" name="Default" value="1.000000"/>
+    <ParticleRateScale isDynamic="0" dynamicValue="Default" name="Default" value="0.500000"/>
+    <EnvMapFrequencyScale isDynamic="1" dynamicValue="Off"/>
+    <TilingScenario isDynamic="0" dynamicValue="Default" name="Default" value="0"/>
+    <CollidablesInMirror isDynamic="0" dynamicValue="Default" name="Default" value="0"/>
+    <CrowdDrawMirror isDynamic="0" dynamicValue="Default" name="Default" value="0"/>
+    <MaxCarsInMirror isDynamic="0" dynamicValue="Default" name="Default" value="3"/>
+    <LOD3CarsInMirror isDynamic="0" dynamicValue="Default" name="Default" value="0"/>
+    <HalfRateMirror isDynamic="0" dynamicValue="Default" name="Default" value="1"/>
+    <ParticlesInMirror isDynamic="0" dynamicValue="Default" name="Default" value="0"/>
+    <CarLODThresholds isDynamic="0" dynamicValue="Default" name="Default" lod1="0" lod2="0" lod3="2" count="12"/>
+    <CarFocusLODMinMax isDynamic="1" dynamicValue="VeryLow"/>
+    <CarNonFocusLODMinMax isDynamic="0" dynamicValue="Default" name="Default" min="3" max="5"/>
+    <CarLODTransDist isDynamic="0" dynamicValue="Default" name="Default" near="10.000000" far="18.000000" veryFar="35.000000" farthest="55.000000"/>
+    <CarTextureMIPsDropped isDynamic="0" dynamicValue="Default" name="Default" value="2"/>
+    <ShadowMapUpdateRate isDynamic="1" dynamicValue="Low"/>
+    <ShadowMapUpdateRateWhenReduced isDynamic="1" dynamicValue="Low"/>
+    <FXAA isDynamic="0" dynamicValue="Default" name="Default" value="1"/>
+    <SSAOQuality isDynamic="1" dynamicValue="VeryLow"/>
+    <AllowScreenTearing isDynamic="0" dynamicValue="Default" name="Default" value="0"/>
+    <MotionBlurAmount isDynamic="0" dynamicValue="Default" name="Default" value="0.000000"/>
+    <MotionBlurSamples isDynamic="0" dynamicValue="Default" name="Default" value="2.000000"/>
+    <MotionBlurPrePassSamples isDynamic="0" dynamicValue="Default" name="Default" value="0.000000"/>
+    <EnableWindshieldReflections isDynamic="0" dynamicValue="Default" name="Default" value="0"/>
+    <WindshieldReflectionResolution isDynamic="0" dynamicValue="Default" name="Default" value="1"/>
+    <MirrorResolution isDynamic="0" dynamicValue="Default" name="Default" value="160"/>
+    <MirrorFarDistance isDynamic="0" dynamicValue="Default" name="Default" value="500"/>
+    <ResolutionWidth value="1920"/>
+    <ResolutionHeight value="1080"/>
+    <ShadowFilterTapCount isDynamic="0" dynamicValue="Default" PSSMNumTaps0="16" PSSMNumTaps1="16" PSSMNumTaps2="16" CSMNumTaps0="16" CSMNumTaps1="16" CSMNumTaps2="16" CSMNumTaps3="16" CloudShadow="1" MaxCSMLevel="3" MaxPSSMLevel="2" LevelBlending="1"/>
+    <CSMShadowDistanceScalar isDynamic="0" dynamicValue="" name="Default" value="1.000000"/>
+    <CSMShadowResolution isDynamic="1" dynamicValue="Low"/>
+    <PSSMShadowResolution isDynamic="0" dynamicValue="Default" Resolution_Level0="768" Resolution_Level1="512" Resolution_Level2="512"/>
+    <Fullscreen value="1"/>
+    <ShowFPS isDynamic="0" dynamicValue="Default" name="Default" value="1"/>
+    <UseDynamicOptimization value="0"/>
+    <DeformableSnowQuality isDynamic="0" dynamicValue="Default" Active="0" TessellationLOD0Dist="0.000000" TessellationLOD0EdgeLength="1.000000" TessellationLOD1Dist="0.000000" TessellationLOD1EdgeLength="1.000000" TessellationLOD2Dist="0.000000" TessellationLOD2EdgeLength="1.000000" VertexModifyMinDist="0.000000" VertexModifyMaxDist="0.000000"/>
+    <SSRQuality isDynamic="1" dynamicValue="Off"/>
+    <MasterVolume value="1.000000"/>
+    <ParticlesQuality isDynamic="0" dynamicValue="Default" name="Default" value="Low"/>
+    <PlayerCarLiveryResolution isDynamic="0" dynamicValue="Default" name="Default" value="1024"/>
+    <OpponentCarLiveryResolution isDynamic="0" dynamicValue="Default" name="Default" value="1024"/>
+    <PlayerCarLiveryIntermediateSSAA isDynamic="0" dynamicValue="Default" name="Default" value="1"/>
+    <OpponentCarLiveryIntermediateSSAA isDynamic="0" dynamicValue="Default" name="Default" value="1"/>
+    <PlayerCarLiveryIntermediateMSAA isDynamic="0" dynamicValue="Default" name="Default" value="1"/>
+    <OpponentCarLiveryIntermediateMSAA isDynamic="0" dynamicValue="Default" name="Default" value="1"/>
+    <LiveryHighResolutionDecals isDynamic="0" dynamicValue="Default" name="Default" value="0"/>
+    <UIHUDGlassCaptureEnabled isDynamic="0" dynamicValue="Default" name="Default" value="0"/>
+    <LensEffectsQuality isDynamic="0" dynamicValue="Default" FlaresEnabled="0" StreaksEnabled="0" BloomEnabled="1" GodRaysEnabled="0" SunFlareEnabled="0"/>
+    <ProceduralQuality isDynamic="0" dynamicValue="Default" DrawDistanceType="high" DensityScale="0.100000" BushDensityScale="0.250000" LODDistanceScale="1.000000" TreesLODDistanceScale="1.000000" GrassLODDistanceScale="1.000000" BushLODDistanceScale="1.000000" CubeMinArea="0.000000" ShadowMinArea="0.000000" CrowdCull="0.750000" TreeLODReduction="4" UseScreenAreaTests="0"/>
+    <LightGlowOcclusionDistancePushOut isDynamic="0" dynamicValue="Default" name="Default" value="0.001000"/>
+    <MegaTextureLowSpeedBudget isDynamic="0" dynamicValue="" name="Default" value="0.025000"/>
+    <MegaTextureHighSpeedBudget isDynamic="0" dynamicValue="" name="Default" value="0.003000"/>
+    <HighQualityGrassAndFoliageEnabled isDynamic="0" dynamicValue="Default" name="Default" value="0"/>
+    <TerrainNoiseEnabled isDynamic="0" dynamicValue="Default" name="Default" value="0"/>
+    <TerrainParallaxEnabled isDynamic="1" dynamicValue="Low"/>
+    <FollowLowFOV value="46.000000"/>
+    <FollowHighFOV value="58.000000"/>
+    <DriverFOV value="48.000000"/>
+    <DriverNoWheelFOV value="48.000000"/>
+    <HoodFOV value="66.000000"/>
+    <BumperHighFOV value="58.000000"/>
+    <DisplayWaterOnLens isDynamic="1" dynamicValue="Off"/>
+    <DepthOfField isDynamic="0" dynamicValue="Default" name="Default" value="0"/>
+    <DepthPrePass isDynamic="0" dynamicValue="Default" TrackCullDistanceDefault="0.000000" TrackCullDistanceReduced="100.000000"/>
+    <ScreenAreaTestsMain isDynamic="0" dynamicValue="Default" MainScene="120.000000" Depth="25.000000" Cinematic="80.000000" GroundReflection="23.000000"/>
+    <ScreenAreaTestsShadow isDynamic="0" dynamicValue="Default" name="Default" value="25.000000"/>
+    <ScreenAreaTestsCubemap isDynamic="0" dynamicValue="Default" name="Default" value="0.000000"/>
+    <ScreenAreaTestsMirror isDynamic="0" dynamicValue="Default" name="Default" value="3.000000"/>
+    <UseOptimisedDayTrackShaders isDynamic="0" dynamicValue="" name="Default" value="1"/>
+    <FWDPlusQuality isDynamic="1" dynamicValue="Low"/>
+    <UseGlobalSpecularCubemapForCar isDynamic="0" dynamicValue="Default" name="Default" value="1"/>
+    <KeepCarsClean isDynamic="0" dynamicValue="" name="Default" value="0"/>
+    <MirrorDetail isDynamic="0" dynamicValue="" RenderLightGlows="1" SimpleForwardPlus="0" AggressiveCulling="1" AggressiveCullFarDistance="100.000000" AggressiveCullLOD3Distance="50.000000"/>
+    <EnablePCHDR isDynamic="0" dynamicValue="Default" name="Default" value="0"/>
+  </settings>
+  <selections>
+    <option id="UseDynamicOptimization" value="1"/>
+    <option id="FrameRate" value="2"/>
+    <option id="VSync" value="1"/>
+    <option id="EnableHDR" value="0"/>
+    <option id="MotionBlurAmount" value="0"/>
+    <option id="ShowFPS" value="1"/>
+    <option id="Anisotropic" value="0"/>
+    <option id="NightShadows" value="0"/>
+    <option id="ShadowQuality" value="1"/>
+    <option id="MotionBlurQuality" value="0"/>
+    <option id="EnvStreamingTex" value="0"/>
+    <option id="EnvDetail" value="1"/>
+    <option id="ProceduralQuality" value="0"/>
+    <option id="MSAA" value="0"/>
+    <option id="FXAA" value="1"/>
+    <option id="SSAO" value="0"/>
+    <option id="CubemapResolution" value="0"/>
+    <option id="WindshieldReflectionQuality" value="0"/>
+    <option id="MirrorQuality" value="0"/>
+    <option id="CarLOD" value="0"/>
+    <option id="DeformableSnowQuality" value="0"/>
+    <option id="SSRQuality" value="0"/>
+    <option id="LensEffects" value="0"/>
+    <option id="ShaderQuality" value="0"/>
+    <option id="ParticlesSettings" value="0"/>
+  </selections>
+</UserConfig>
