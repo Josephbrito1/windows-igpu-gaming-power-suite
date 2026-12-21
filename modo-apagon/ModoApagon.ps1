@@ -1,4 +1,4 @@
-﻿param(
+param(
     [ValidateSet('InstallScheme', 'Enable', 'Disable', 'Prompt', 'OnPowerChange', 'Status', 'Watch', 'DesktopUI')]
     [string]$Action = 'Status',
     [switch]$ForcePrompt,
@@ -23,10 +23,40 @@ $TargetBrightnessPct = 30
 $TargetMaxRefreshHz = 60
 $EcoThrottleTargets = @(
     'WhatsApp.Root',
+    'WhatsApp',
+    'Claude',
+    'cowork-svc',
     'SearchHost',
+    'msedgewebview2',
+    'StartMenuExperienceHost',
+    'LockApp',
+    'TextInputHost',
     'AppActions',
     'WidgetService',
-    'CrossDeviceResume'
+    'CrossDeviceResume',
+    'CompatTelRunner'
+)
+
+$HeadlessKillTargets = @(
+    'WidgetBoard',
+    'Widgets',
+    'WidgetService',
+    'MicrosoftEdgeUpdate',
+    'GoogleUpdate',
+    'BraveUpdate',
+    'CrossDeviceResume',
+    'PhoneExperienceHost',
+    'GameBar',
+    'GameBarFTServer',
+    'GameBarPresenceWriter',
+    'HPMediaNetwork'
+)
+
+$WindowSafeKillGroups = @(
+    @('WhatsApp', 'WhatsApp.Root'),
+    @('Claude'),
+    @('msedge'),
+    @('OneDrive')
 )
 
 # Unicode helper strings (safe under PowerShell 5.1 regardless of BOM)
@@ -75,6 +105,9 @@ public class ModoApagonWin32 {
 
     [DllImport("user32.dll")]
     public static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    public static extern bool IsWindowVisible(IntPtr hWnd);
 
     [DllImport("user32.dll")]
     public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
@@ -217,31 +250,62 @@ function Get-ModoState {
         UpdatedAt = ''
     }
     if (-not (Test-Path $StatePath)) { return $default }
+    $stMutex = $null
+    $acquired = $false
     try {
-        $raw = [System.IO.File]::ReadAllText($StatePath, [System.Text.Encoding]::UTF8)
-        if (-not $raw.Trim()) { return $default }
-        $parsed = $raw | ConvertFrom-Json
-        if ($null -eq $parsed) { return $default }
-        if ($null -eq $parsed.ThrottledPids) {
-            $parsed | Add-Member -NotePropertyName ThrottledPids -NotePropertyValue @() -Force
-        } else {
-            $parsed.ThrottledPids = @($parsed.ThrottledPids)
+        $stMutex = New-Object System.Threading.Mutex($false, 'Local\ModoApagonStateMutex')
+        try { $acquired = $stMutex.WaitOne(2500) } catch [System.Threading.AbandonedMutexException] { $acquired = $true }
+        for ($try = 0; $try -lt 3; $try++) {
+            try {
+                $raw = [System.IO.File]::ReadAllText($StatePath, [System.Text.Encoding]::UTF8)
+                if (-not $raw.Trim()) { return $default }
+                $parsed = $raw | ConvertFrom-Json
+                if ($null -eq $parsed) { return $default }
+                if ($null -eq $parsed.ThrottledPids) {
+                    $parsed | Add-Member -NotePropertyName ThrottledPids -NotePropertyValue @() -Force
+                } else {
+                    $parsed.ThrottledPids = @($parsed.ThrottledPids)
+                }
+                return $parsed
+            } catch {
+                if ($try -lt 2) { Start-Sleep -Milliseconds 120 }
+            }
         }
-        return $parsed
-    } catch {
         return $default
+    } finally {
+        if ($acquired -and $stMutex) { try { $stMutex.ReleaseMutex() } catch {} }
+        if ($stMutex) { try { $stMutex.Dispose() } catch {} }
     }
 }
 
 function Save-ModoState {
     param([PSCustomObject]$State)
+    $stMutex = $null
+    $acquired = $false
     try {
         if (-not (Test-Path $BaseDir)) { New-Item -ItemType Directory -Path $BaseDir -Force | Out-Null }
+        $stMutex = New-Object System.Threading.Mutex($false, 'Local\ModoApagonStateMutex')
+        try { $acquired = $stMutex.WaitOne(2500) } catch [System.Threading.AbandonedMutexException] { $acquired = $true }
         $State.UpdatedAt = (Get-Date).ToString('o')
         $json = $State | ConvertTo-Json -Depth 5
-        [System.IO.File]::WriteAllText($StatePath, $json, [System.Text.UTF8Encoding]::new($false))
+        $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+        for ($try = 0; $try -lt 3; $try++) {
+            try {
+                [System.IO.File]::WriteAllText($StatePath, $json, $utf8NoBom)
+                return
+            } catch {
+                if ($try -lt 2) {
+                    Start-Sleep -Milliseconds 120
+                } else {
+                    Write-Log "Error saving state: $($_.Exception.Message)"
+                }
+            }
+        }
     } catch {
         Write-Log "Error saving state: $($_.Exception.Message)"
+    } finally {
+        if ($acquired -and $stMutex) { try { $stMutex.ReleaseMutex() } catch {} }
+        if ($stMutex) { try { $stMutex.Dispose() } catch {} }
     }
 }
 
@@ -360,7 +424,37 @@ function Enable-ModoApagon {
         $null = [ModoApagonWin32]::SetRefreshRate($TargetMaxRefreshHz)
     }
 
-    # 4. Apply Windows 11 EcoQoS + BelowNormal to non-essential background helpers only
+    # 4. Close headless junk and windowless non-work background apps
+    $closedCount = 0
+    foreach ($hk in $HeadlessKillTargets) {
+        Get-Process -Name $hk -ErrorAction SilentlyContinue | ForEach-Object {
+            try { Stop-Process -Id $_.Id -Force -ErrorAction Stop; $closedCount++ } catch {}
+        }
+    }
+    foreach ($grp in $WindowSafeKillGroups) {
+        $grpProcs = @()
+        foreach ($gn in $grp) {
+            $found = Get-Process -Name $gn -ErrorAction SilentlyContinue
+            if ($found) { $grpProcs += $found }
+        }
+        if ($grpProcs.Count -eq 0) { continue }
+        $hasVisible = $false
+        foreach ($gp in $grpProcs) {
+            try {
+                if ($gp.MainWindowHandle -ne [IntPtr]::Zero -and [ModoApagonWin32]::IsWindowVisible($gp.MainWindowHandle)) {
+                    $hasVisible = $true
+                    break
+                }
+            } catch {}
+        }
+        if (-not $hasVisible) {
+            foreach ($gp in $grpProcs) {
+                try { Stop-Process -Id $gp.Id -Force -ErrorAction Stop; $closedCount++ } catch {}
+            }
+        }
+    }
+
+    # 5. Apply Windows 11 EcoQoS + BelowNormal to non-essential background helpers only
     $fgPid = [ModoApagonWin32]::GetForegroundPid()
     $throttled = @()
     if ($state.ThrottledPids) {
@@ -395,7 +489,7 @@ function Enable-ModoApagon {
     $state.DeclinedCurrentUnplug = $false
     $state.LastLineStatus = $line
     Save-ModoState -State $state
-    Write-Log "Enabled Modo Apagon. Brightness: $curBright -> $TargetBrightnessPct, Throttled PIDs: $($throttled.Count)"
+    Write-Log "Enabled Modo Apagon v2. Brightness: $curBright -> $TargetBrightnessPct, Closed: $closedCount, Throttled PIDs: $($throttled.Count)"
 }
 
 function Disable-ModoApagon {
@@ -446,12 +540,18 @@ function Disable-ModoApagon {
 function New-SnorlaxImageFromFile {
     param([string]$Path)
     if (-not (Test-Path $Path)) { return $null }
+    $ms = $null
+    $srcImg = $null
     try {
         $bytes = [System.IO.File]::ReadAllBytes($Path)
         $ms = New-Object System.IO.MemoryStream(,$bytes)
-        return [System.Drawing.Image]::FromStream($ms)
+        $srcImg = [System.Drawing.Image]::FromStream($ms)
+        return (New-Object System.Drawing.Bitmap($srcImg))
     } catch {
         return $null
+    } finally {
+        if ($srcImg) { try { $srcImg.Dispose() } catch {} }
+        if ($ms) { try { $ms.Dispose() } catch {} }
     }
 }
 

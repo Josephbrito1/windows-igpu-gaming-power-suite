@@ -61,4 +61,12 @@ if (Test-Path $searchReg) { reg import $searchReg }
 $dxPath = 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences'
 if (Test-Path $dxPath) { Remove-ItemProperty -Path $dxPath -Name $fh4Exe -ErrorAction SilentlyContinue }
 
+# 7. Revertir limpieza de segundo plano de Modo Apagon v2 (Run, BackgroundAccessApplications, Search y SearchSettings)
+foreach ($regFile in @('hkcu-run-pre-apagon-v2.reg', 'bg-apps-pre-apagon-v2.reg', 'search-pre-apagon-v2.reg', 'searchsettings-pre-apagon-v2.reg')) {
+    $full = Join-Path $bakDir $regFile
+    if (Test-Path $full) {
+        reg import $full
+    }
+}
+
 Write-Host "[OK] Cambios de usuario v2 revertidos." -ForegroundColor Green

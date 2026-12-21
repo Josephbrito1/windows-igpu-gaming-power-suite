@@ -14,7 +14,7 @@ Incluye tres lanzadores visuales con sprites pixel art (**Oshawott**, **Piplup**
 | :--- | :---: | :--- | :---: |
 | **Modo Juego `v9` VRAM-Safe** | Oshawott animado | Aplica perfiles XML seguros para VRAM, limpia RAM/DNS/CEF, desactiva overlays y lanza Steam sin GPU CEF junto con `fh4-guardian.exe`. | `~4 MB` (solo jugando) |
 | **Modo Trabajo** | Piplup animado | Cierra residuos de juego, restaura el plan `Balanced` en AC, abre utilidades laborales y Brave Work sin duplicar pestañas. | `0 MB` (se cierra en 4 s) |
-| **Modo Apagón** | Snorlax | Plan de energía DC personalizado + `EcoQoS` en procesos secundarios + vigilante nativo C# por evento `WM_POWERBROADCAST`. | `~3 MB` |
+| **Modo Apagón `v2`** | Snorlax | Plan de energía DC personalizado + `EcoQoS` + vigilante nativo C# `WM_POWERBROADCAST` con Guardián Eco-Pasivo (`120 s`, solo en batería, `Window-Safe`). | `~0.5–2 MB` |
 | **Medidor de Contexto** | — | Lee el uso de tokens de `transcript.jsonl` (`Ver-Contexto.ps1`, `-NoGui` opcional). | `0 MB` |
 
 ---
@@ -73,12 +73,16 @@ Copy-Item work-urls.example.json work-urls.local.json
 
 ---
 
-## 3. Modo Apagón (Snorlax) y Router con Mini-UPS
+## 3. Modo Apagón `v2` (Snorlax) y Router con Mini-UPS
 
 Carpeta versionada: `modo-apagon/` (espejo limpio sin logs ni `state.json`).
 
-- **Plan de energía DC personalizado:** `d4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f70` (`PERFBOOSTMODE=3`, `PROCFREQMAX=1800/2200/2800`, `VIDEOIDLE=180s`, `EcoQoS` en 5 procesos secundarios).
-- **Vigilante nativo (`ModoApagonWatcher.exe`):** escucha `WM_POWERBROADCAST` para detectar cortes y regresos de luz al instante y resincronizar el plan y el brillo.
+- **Plan de energía DC personalizado:** `d4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f70` (`PERFBOOSTMODE=3`, `PROCFREQMAX=1800/2200/2800`, `VIDEOIDLE=180s`, `EcoQoS` en procesos secundarios).
+- **Vigilante nativo `v2` (`ModoApagonWatcher.exe`, `~0.5–2 MB` WS):**
+  - Escucha `WM_POWERBROADCAST` para detectar cortes y regresos de luz al instante y evita colisiones en `state.json` mediante `Mutex`.
+  - **Guardián Eco-Pasivo integrado (cada `120 s`, solo en batería):** cierra basura sin interfaz (`WidgetBoard`, `WidgetService`, `MicrosoftEdgeUpdate`, `GoogleUpdate`, `BraveUpdate`, `CrossDeviceResume`, `PhoneExperienceHost`, `GameBar*`, `HPMediaNetwork`), cierra apps no laborales (`WhatsApp*`, `Claude`, `msedge`, `OneDrive`) **solo si no tienen ventana visible**, y mantiene `SearchHost`/`msedgewebview2` congelados en `EcoQoS` + `BelowNormal` con recorte inteligente (`> 50 MB` o RAM libre `< 650 MB`) sin matarlos para evitar recargas en frío.
+  - Se pausa automáticamente al conectar el cargador para no interferir en `AC` y respeta los estados de bajo consumo `C8/C10` del CPU.
+- **Limpieza raíz de segundo plano (`optimizar-segundo-plano-usuario.ps1`):** desactiva Search Highlights (`IsDynamicSearchBoxEnabled=0`) y Bing (`BingSearchEnabled=0`) en `HKCU`, bloquea la ejecución UWP en segundo plano (`WhatsApp`, `Claude`, `Edge`, `Widgets`, `Copilot`, etc.), y elimina autoarranques no laborales en `HKCU\...\Run` con respaldos automáticos en `backup-v2/` (reversible desde `revertir-usuario-v2.ps1`).
 - **Resultado real medido:** **6h 24m** de autonomía en uso real.
 - **Router (`Nokia G-0126G-A` + Mini UPS 10,000 mAh):** desactivar banda `5 GHz` (160 MHz), dejar `2.4 GHz` al `50%` TX con `MU-MIMO OFF` y apagar LEDs redujo el consumo de ~`7.8 W` a ~`5.2 W` (~6 h de autonomía).
 

@@ -13,10 +13,17 @@
 - Panel `http://192.168.0.1` optimizado: banda `5 GHz` (160 MHz) desactivada, `2.4 GHz` SSID `Friday` activo al `50%` TX y `MU-MIMO OFF`, LEDs `OFF`.
 - Consumo reducido de ~`7.8 W` a ~`5.2 W` (~6 h de autonomía en Mini UPS).
 
-## 3. Modo Apagón (Snorlax pixel art)
+## 3. Modo Apagón `v2` (Snorlax pixel art + Guardián Eco-Pasivo)
 - Carpeta operativa: `C:\Users\Josep\.gemini\antigravity\scratch\modo-apagon\` (espejo limpio versionado en `optimizar-ram\modo-apagon\`).
-- Plan de energía DC personalizado: `d4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f70` (`PERFBOOSTMODE=3`, `PROCFREQMAX=1800/2200/2800`, `VIDEOIDLE=180s`, EcoQoS en 5 procesos secundarios, `PowerToys.AlwaysOnTop` protegido).
-- Vigilante nativo C#: `ModoApagonWatcher.exe` (`WM_POWERBROADCAST`, resincronización al arrancar).
+- Plan de energía DC personalizado: `d4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f70` (`PERFBOOSTMODE=3`, `PROCFREQMAX=1800/2200/2800`, `VIDEOIDLE=180s`, `PowerToys.AlwaysOnTop` protegido).
+- Vigilante nativo C#: `ModoApagonWatcher.exe` `v2` (`WM_POWERBROADCAST`, mutex en `state.json`, rotación de log `>512 KB`, `WorkingSet ~0.5–2 MB` en `BelowNormal`).
+- **Guardián Eco-Pasivo integrado (solo en batería, cada `120 s`):**
+  - Cierra basura sin interfaz (`WidgetBoard`, `WidgetService`, `MicrosoftEdgeUpdate`, `GoogleUpdate`, `BraveUpdate`, `CrossDeviceResume`, `PhoneExperienceHost`, `GameBar*`, `HPMediaNetwork`).
+  - Cierra `WhatsApp`/`WhatsApp.Root`, `Claude`, `msedge` y `OneDrive` **solo si no tienen ventana visible** (`IsWindowVisible`).
+  - Mantiene `SearchHost` y `msedgewebview2` congelados en `EcoQoS` + `BelowNormal` + `MEMORY_PRIORITY_VERY_LOW` y recorta su `WorkingSet` si superan `50 MB` juntos (o si RAM libre `< 650 MB`), sin matarlos para evitar recargas en frío.
+- **Limpieza raíz de segundo plano (`2026-12-21`):**
+  - Script usuario: `optimizar-segundo-plano-usuario.ps1` (`IsDynamicSearchBoxEnabled=0`, `BingSearchEnabled=0`, 10 apps UWP bloqueadas en segundo plano, 7 autoarranques no laborales eliminados de `HKCU\...\Run` dejando intactos `netbird` y `ODB-Client`; respaldos en `backup-v2/` y reversión en `revertir-usuario-v2.ps1`).
+  - Script admin: `optimizar-admin-v3.ps1` (`CoworkVMServiceStore`, `vmcompute` y `edgeupdate` en `Stopped`/`Manual`, tareas de `CompatTelRunner` deshabilitadas).
 - Acceso directo escritorio: `C:\Users\Josep\OneDrive\Desktop\Modo Apagón.lnk`.
 - Validado en uso real el `2026-12-18` durante **6h 24m**.
 

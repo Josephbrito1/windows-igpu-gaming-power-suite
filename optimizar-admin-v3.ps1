@@ -25,17 +25,26 @@ foreach ($dom in $tabExceptions) {
     $idx++
 }
 
-# 3. Apagar servicio en segundo plano de Claude (CoworkVMServiceStore + vmcompute ocioso) y pasarlo a Manual
-& sc.exe stop CoworkVMServiceStore | Out-Null
-Get-Process -Name 'Claude','cowork-svc' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-
-$coworkReg = 'HKLM:\SYSTEM\CurrentControlSet\Services\CoworkVMServiceStore'
-if (Test-Path $coworkReg) {
-    Set-ItemProperty -Path $coworkReg -Name 'Start' -Value 3 -Type DWord -ErrorAction SilentlyContinue
+# 3. Apagar servicios secundarios de Claude/Edge (CoworkVMServiceStore, vmcompute, edgeupdate) y pasarlos a Manual
+foreach ($svcName in @('CoworkVMServiceStore', 'edgeupdate')) {
+    & sc.exe stop $svcName 2>$null | Out-Null
+    $svcReg = "HKLM:\SYSTEM\CurrentControlSet\Services\$svcName"
+    if (Test-Path $svcReg) {
+        Set-ItemProperty -Path $svcReg -Name 'Start' -Value 3 -Type DWord -ErrorAction SilentlyContinue
+    }
 }
+Get-Process -Name 'cowork-svc','CompatTelRunner','MicrosoftEdgeUpdate' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 
 # Si CoworkVM era lo unico usando Hyper-V Host Compute Service (vmcompute), detenerlo para liberar RAM
 $vmc = Get-Service -Name 'vmcompute' -ErrorAction SilentlyContinue
 if ($vmc -and $vmc.Status -eq 'Running') {
     Stop-Service -Name 'vmcompute' -Force -ErrorAction SilentlyContinue
+}
+
+# 4. Deshabilitar tareas de CompatTelRunner (Application Experience) para evitar picos en bateria
+foreach ($taskName in @('Microsoft Compatibility Appraiser', 'Microsoft Compatibility Appraiser Exp')) {
+    $task = Get-ScheduledTask -TaskPath '\Microsoft\Windows\Application Experience\' -TaskName $taskName -ErrorAction SilentlyContinue
+    if ($task -and $task.State -ne 'Disabled') {
+        Disable-ScheduledTask -InputObject $task -ErrorAction SilentlyContinue | Out-Null
+    }
 }
