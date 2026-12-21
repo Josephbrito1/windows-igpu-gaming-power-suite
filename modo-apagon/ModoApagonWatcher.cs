@@ -13,6 +13,9 @@ using Microsoft.Win32;
 namespace ModoApagon {
     internal class WatcherForm : Form {
         private const int WM_POWERBROADCAST = 0x0218;
+        private const int PBT_APMRESUMESUSPEND = 0x0007;
+        private const int PBT_APMRESUMEAUTOMATIC = 0x0012;
+        private const int PBT_POWERSETTINGCHANGE = 0x8013;
         private const int ProcessMemoryPriority = 0;
         private const int ProcessPowerThrottling = 4;
         private const uint MEMORY_PRIORITY_VERY_LOW = 1;
@@ -65,6 +68,7 @@ namespace ModoApagon {
         private readonly System.Windows.Forms.Timer _ecoGuardianTimer;
         private readonly System.Windows.Forms.Timer _startupEcoTimer;
         private int _burstStage = 0;
+        private bool _initialPassLogged = false;
         private Process _activePowerJob = null;
         private DateTime _lastTriggerUtc = DateTime.MinValue;
         private static readonly int[] BurstIntervals = new int[] { 400, 800, 1300 };
@@ -203,6 +207,11 @@ namespace ModoApagon {
         protected override void WndProc(ref Message m) {
             if (m.Msg == WM_POWERBROADCAST) {
                 ScheduleBurstCheck();
+                int wp = m.WParam.ToInt32();
+                if (_lastLine == "Offline" && (wp == PBT_APMRESUMEAUTOMATIC || wp == PBT_APMRESUMESUSPEND)) {
+                    _startupEcoTimer.Stop();
+                    _startupEcoTimer.Start();
+                }
             }
             base.WndProc(ref m);
         }
@@ -296,8 +305,9 @@ namespace ModoApagon {
                     }
                 }
 
-                if (killed > 0 || trimmed) {
+                if (!_initialPassLogged || killed > 0 || trimmed) {
                     WriteLog(string.Format("Eco-Guardian pass: closed={0} demoted={1} ramTrim={2} availMB={3}", killed, demoted, trimmed, availMB));
+                    _initialPassLogged = true;
                 }
             } catch { }
             finally {
