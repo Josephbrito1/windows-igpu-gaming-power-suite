@@ -14,7 +14,7 @@ namespace FH4Guardian
         private static readonly string LogPath = ResolveLogPath();
         private const long MaxLogBytes = 512L * 1024L;
         private const int MaxLogLinesKeep = 400;
-        private const int RamReliefThresholdMB = 650;
+        private const int RamReliefThresholdMB = 750;
 
         private static string ResolveLogPath()
         {
@@ -468,7 +468,7 @@ namespace FH4Guardian
                 if (!fh4Started)
                 {
                     long availTimeout = GetAvailPhysMB();
-                    AppendLog(string.Format("[{0}] v9-guardian: FH4 no inicio en 180s. Libre={1}MB",
+                    AppendLog(string.Format("[{0}] v10-guardian: FH4 no inicio en 180s. Libre={1}MB",
                         DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), availTimeout));
                     return 0;
                 }
@@ -489,7 +489,7 @@ namespace FH4Guardian
                 }
 
                 long readyMB = GetAvailPhysMB();
-                AppendLog(string.Format("[{0}] v9-guardian: FH4 activo (proteccion 650MB/30s, overlays bloqueados, explorer intacto). Listo={1}MB",
+                AppendLog(string.Format("[{0}] v10-guardian: FH4 activo (proteccion 750MB/30s, overlays bloqueados, explorer intacto). Listo={1}MB",
                     DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), readyMB));
 
                 DateTime sessionStart = DateTime.Now;
@@ -564,7 +564,7 @@ namespace FH4Guardian
                 long finalMB = GetAvailPhysMB();
                 string hangNote = forcedHangClose ? " [Cierre forzado tras cuelgue 30s]" : "";
                 string crashNote = BuildCrashDiagnostic(sessionLaunchUtc);
-                AppendLog(string.Format("[{0}] v9-guardian: Sesion finalizada ({1:F1} min). MinLibre={2}MB AliviosRAM={3} LibreFinal={4}MB{5}{6}",
+                AppendLog(string.Format("[{0}] v10-guardian: Sesion finalizada ({1:F1} min). MinLibre={2}MB AliviosRAM={3} LibreFinal={4}MB{5}{6}",
                     DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), minutes, minAvailMB, reliefCount, finalMB, hangNote, crashNote));
             }
             catch { }

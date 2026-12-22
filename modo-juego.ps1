@@ -10,8 +10,9 @@ Add-Type -AssemblyName System.Drawing
 $optDir = if ($PSScriptRoot) { $PSScriptRoot } else { "C:\Users\Josep\.gemini\antigravity\scratch\optimizar-ram" }
 $logPath = Join-Path $optDir "modo-juego.log"
 $fh4ConfigPath = "$env:LOCALAPPDATA\ForzaHorizon4\User_PCLocalStorageDirectory\ConnectedStorage\ForzaUserConfigSelections\UserConfigSelections"
-$profile1080Path = Join-Path $optDir "UserConfigSelections-1080p-30fps.xml"
-$profile720Path  = Join-Path $optDir "UserConfigSelections-720p-60fps.xml"
+$profileUltraPath = Join-Path $optDir "UserConfigSelections-ultra-1080p-30fps.xml"
+$profile1080Path  = Join-Path $optDir "UserConfigSelections-1080p-30fps.xml"
+$profile720Path   = Join-Path $optDir "UserConfigSelections-720p-60fps.xml"
 $lastProfilePath = Join-Path $optDir "last-profile.txt"
 $guardianExe     = Join-Path $optDir "fh4-guardian.exe"
 $oshawottIcoPath = Join-Path $optDir "oshawott-juego.ico"
@@ -36,12 +37,12 @@ $cDot      = [char]0x00B7 # middle dot
 
 # Mutex de instancia unica
 $createdNew = $false
-$mutex = New-Object System.Threading.Mutex($true, "Local\ModoJuegoLauncherV9", [ref]$createdNew)
+$mutex = New-Object System.Threading.Mutex($true, "Local\ModoJuegoLauncherV10", [ref]$createdNew)
 if (-not $createdNew) {
     if (-not $SelfTest) {
         try {
             $ws = New-Object -ComObject WScript.Shell
-            [void]$ws.Popup("Modo Juego ya se est${cAacute} ejecutando.", 3, "Modo Juego v9", 64)
+            [void]$ws.Popup("Modo Juego ya se est${cAacute} ejecutando.", 3, "Modo Juego v10", 64)
         } catch {}
     }
     exit 0
@@ -76,7 +77,12 @@ function Test-MatchesPattern {
 }
 
 function Test-Fh4ProfileXml {
-    param([string]$XmlPath, [string]$Label)
+    param(
+        [string]$XmlPath,
+        [string]$Label,
+        [ValidateSet('Safe', 'Ultra')]
+        [string]$Contract = 'Safe'
+    )
     $result = [PSCustomObject]@{ Ok = $false; Detail = "" }
     if (-not (Test-Path $XmlPath)) {
         $result.Detail = "${Label}: no encontrado ($XmlPath)"
@@ -90,17 +96,33 @@ function Test-Fh4ProfileXml {
         foreach ($opt in $doc.UserConfig.selections.option) {
             $selMap[$opt.id] = [string]$opt.value
         }
-        $checks = @(
-            @{ Name = 'EnvStreamingTex'; Expected = '0'; Actual = $selMap['EnvStreamingTex'] },
-            @{ Name = 'ShaderQuality';   Expected = '0'; Actual = $selMap['ShaderQuality'] },
-            @{ Name = 'CarLOD';          Expected = '0'; Actual = $selMap['CarLOD'] },
-            @{ Name = 'LensEffects';     Expected = '0'; Actual = $selMap['LensEffects'] },
-            @{ Name = 'SSRQuality';      Expected = '0'; Actual = $selMap['SSRQuality'] },
-            @{ Name = 'UIHUDGlassCaptureEnabled'; Expected = '0'; Actual = [string]$doc.UserConfig.settings.UIHUDGlassCaptureEnabled.value },
-            @{ Name = 'FWDPlusQuality';  Expected = 'Low'; Actual = [string]$doc.UserConfig.settings.FWDPlusQuality.dynamicValue },
-            @{ Name = 'StreamingPoolSizeMB'; Expected = '310'; Actual = [string]$doc.UserConfig.settings.EnvStreamingTex.StreamingPoolSizeMB },
-            @{ Name = 'DropQualityLevels'; Expected = '2'; Actual = [string]$doc.UserConfig.settings.EnvStreamingTex.DropQualityLevels }
-        )
+        if ($Contract -eq 'Ultra') {
+            $checks = @(
+                @{ Name = 'EnvStreamingTex'; Expected = '1'; Actual = $selMap['EnvStreamingTex'] },
+                @{ Name = 'ShaderQuality';   Expected = '1'; Actual = $selMap['ShaderQuality'] },
+                @{ Name = 'CarLOD';          Expected = '1'; Actual = $selMap['CarLOD'] },
+                @{ Name = 'LensEffects';     Expected = '1'; Actual = $selMap['LensEffects'] },
+                @{ Name = 'SSAO';            Expected = '1'; Actual = $selMap['SSAO'] },
+                @{ Name = 'SSRQuality';      Expected = '1'; Actual = $selMap['SSRQuality'] },
+                @{ Name = 'Anisotropic';     Expected = '2'; Actual = $selMap['Anisotropic'] },
+                @{ Name = 'MSAA';            Expected = '0'; Actual = $selMap['MSAA'] },
+                @{ Name = 'DeformableSnowQuality'; Expected = '0'; Actual = $selMap['DeformableSnowQuality'] },
+                @{ Name = 'StreamingPoolSizeMB'; Expected = '550'; Actual = [string]$doc.UserConfig.settings.EnvStreamingTex.StreamingPoolSizeMB },
+                @{ Name = 'FWDPlusQuality';  Expected = 'High'; Actual = [string]$doc.UserConfig.settings.FWDPlusQuality.dynamicValue }
+            )
+        } else {
+            $checks = @(
+                @{ Name = 'EnvStreamingTex'; Expected = '0'; Actual = $selMap['EnvStreamingTex'] },
+                @{ Name = 'ShaderQuality';   Expected = '0'; Actual = $selMap['ShaderQuality'] },
+                @{ Name = 'CarLOD';          Expected = '0'; Actual = $selMap['CarLOD'] },
+                @{ Name = 'LensEffects';     Expected = '0'; Actual = $selMap['LensEffects'] },
+                @{ Name = 'SSRQuality';      Expected = '0'; Actual = $selMap['SSRQuality'] },
+                @{ Name = 'UIHUDGlassCaptureEnabled'; Expected = '0'; Actual = [string]$doc.UserConfig.settings.UIHUDGlassCaptureEnabled.value },
+                @{ Name = 'FWDPlusQuality';  Expected = 'Low'; Actual = [string]$doc.UserConfig.settings.FWDPlusQuality.dynamicValue },
+                @{ Name = 'StreamingPoolSizeMB'; Expected = '310'; Actual = [string]$doc.UserConfig.settings.EnvStreamingTex.StreamingPoolSizeMB },
+                @{ Name = 'DropQualityLevels'; Expected = '2'; Actual = [string]$doc.UserConfig.settings.EnvStreamingTex.DropQualityLevels }
+            )
+        }
         $fails = @()
         foreach ($c in $checks) {
             if ($c.Actual -ne $c.Expected) {
@@ -201,12 +223,12 @@ function Show-OshawottSelector {
     if (Test-Path $lastProfilePath) {
         try {
             $saved = ([System.IO.File]::ReadAllText($lastProfilePath)).Trim()
-            if ($saved -eq '720p60' -or $saved -eq '1080p30') { $lastChoice = $saved }
+            if ($saved -eq 'ultra1080p30' -or $saved -eq '720p60' -or $saved -eq '1080p30') { $lastChoice = $saved }
         } catch {}
     }
 
     $antigravityRunning = [bool](Get-Process -Name 'Antigravity*','language_server*','headroom*' -ErrorAction SilentlyContinue)
-    $formHeight = if ($antigravityRunning) { 334 } else { 304 }
+    $formHeight = if ($antigravityRunning) { 382 } else { 352 }
 
     [System.Windows.Forms.Application]::EnableVisualStyles()
     $nl = [Environment]::NewLine
@@ -220,7 +242,8 @@ function Show-OshawottSelector {
         "${cExclOpen}Buenas noches, Joseph!"
     }
 
-    $msgDefault = "${cExclOpen}Hola, Joseph! ${cExclOpen}Soy Oshawott! Ya blind${cEacute} tu VRAM para que corras y abras men${cUacute}s s${cUacute}per fluido."
+    $msgDefault = "${cExclOpen}Hola, Joseph! ${cExclOpen}Soy Oshawott! Elige tu balance ideal entre gr${cAacute}ficos y fluidez para FH4."
+    $msgUltra   = "${cExclOpen}Modo Ultra 1080p 30 FPS! Texturas Media + Anisotr${cOacute}pico, SSAO, God Rays, reflejos y auto HD (requiere cerrar Antigravity)."
     $msg1080    = "${cExclOpen}1080p n${cIacute}tido a 30 FPS! Texturas y men${cUacute}s optimizados para cero crasheos, Joseph."
     $msg720     = "${cExclOpen}60 FPS s${cUacute}per ligeros! Ideal para m${cAacute}xima velocidad y m${cIacute}nimo uso de memoria."
     $msgClick   = "${cExclOpen}Osha-osha! ${cExclOpen}Vamos a ganar esa carrera en Gran Breta${cNtilde}a, Joseph!"
@@ -239,7 +262,7 @@ function Show-OshawottSelector {
 
     try {
         $form = New-Object System.Windows.Forms.Form
-        $form.Text = "Modo Juego v9 ${cDot} Forza Horizon 4"
+        $form.Text = "Modo Juego v10 ${cDot} Forza Horizon 4"
         $form.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::FixedDialog
         $form.MaximizeBox = $false
         $form.MinimizeBox = $false
@@ -332,10 +355,29 @@ function Show-OshawottSelector {
 
         $script:SelectedProfile = $null
 
+        $btnUltra = New-Object System.Windows.Forms.Button
+        $tagUltra = if ($lastChoice -eq 'ultra1080p30') { " [Anterior]" } else { "" }
+        $btnUltra.Text = "Modo Ultra ${cDot} 1080p 30 FPS (Sombras, Luz y Texturas+)${tagUltra}"
+        $btnUltra.Location = New-Object System.Drawing.Point(120, $btnOffsetY)
+        $btnUltra.Size = New-Object System.Drawing.Size(372, 40)
+        $btnUltra.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+        $btnUltra.FlatAppearance.BorderSize = 0
+        $btnUltra.ForeColor = [System.Drawing.Color]::White
+        $btnUltra.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 9.2)
+        $btnUltra.BackColor = if ($lastChoice -eq 'ultra1080p30') { [System.Drawing.Color]::FromArgb(109, 40, 217) } else { [System.Drawing.Color]::FromArgb(88, 28, 135) }
+        $btnUltra.Add_MouseEnter({ $lblBubble.Text = $msgUltra })
+        $btnUltra.Add_MouseLeave({ $lblBubble.Text = $msgDefault })
+        $btnUltra.Add_Click({
+            $script:SelectedProfile = 'ultra1080p30'
+            $form.DialogResult = [System.Windows.Forms.DialogResult]::OK
+            $form.Close()
+        })
+        $form.Controls.Add($btnUltra)
+
         $btn1080 = New-Object System.Windows.Forms.Button
         $tag1080 = if ($lastChoice -eq '1080p30') { " [Anterior]" } else { "" }
-        $btn1080.Text = "1080p ${cDot} 30 FPS (Nitidez / VRAM-Safe v9)${tag1080}"
-        $btn1080.Location = New-Object System.Drawing.Point(120, $btnOffsetY)
+        $btn1080.Text = "1080p ${cDot} 30 FPS (Equilibrado / VRAM-Safe)${tag1080}"
+        $btn1080.Location = New-Object System.Drawing.Point(120, ($btnOffsetY + 48))
         $btn1080.Size = New-Object System.Drawing.Size(372, 40)
         $btn1080.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
         $btn1080.FlatAppearance.BorderSize = 0
@@ -354,7 +396,7 @@ function Show-OshawottSelector {
         $btn720 = New-Object System.Windows.Forms.Button
         $tag720 = if ($lastChoice -eq '720p60') { " [Anterior]" } else { "" }
         $btn720.Text = "720p ${cDot} 60 FPS (Fluidez / M${cIacute}nima VRAM)${tag720}"
-        $btn720.Location = New-Object System.Drawing.Point(120, ($btnOffsetY + 48))
+        $btn720.Location = New-Object System.Drawing.Point(120, ($btnOffsetY + 96))
         $btn720.Size = New-Object System.Drawing.Size(372, 40)
         $btn720.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
         $btn720.FlatAppearance.BorderSize = 0
@@ -372,7 +414,7 @@ function Show-OshawottSelector {
 
         $lblTip = New-Object System.Windows.Forms.Label
         $lblTip.Text = "Tip: haz clic en Oshawott para saludarlo"
-        $lblTip.Location = New-Object System.Drawing.Point(120, ($btnOffsetY + 112))
+        $lblTip.Location = New-Object System.Drawing.Point(120, ($btnOffsetY + 160))
         $lblTip.Size = New-Object System.Drawing.Size(188, 22)
         $lblTip.Font = New-Object System.Drawing.Font('Segoe UI Italic', 8)
         $lblTip.ForeColor = [System.Drawing.Color]::FromArgb(100, 116, 139)
@@ -381,12 +423,12 @@ function Show-OshawottSelector {
         $btnCancel = New-Object System.Windows.Forms.Button
         $btnCancel.Text = 'Cancelar (no tocar apps)'
         $btnCancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
-        $btnCancel.Location = New-Object System.Drawing.Point(312, ($btnOffsetY + 104))
+        $btnCancel.Location = New-Object System.Drawing.Point(312, ($btnOffsetY + 152))
         $btnCancel.Size = New-Object System.Drawing.Size(180, 34)
         $btnCancel.FlatStyle = [System.Windows.Forms.FlatStyle]::Standard
         $form.Controls.Add($btnCancel)
 
-        $form.AcceptButton = if ($lastChoice -eq '720p60') { $btn720 } else { $btn1080 }
+        $form.AcceptButton = if ($lastChoice -eq 'ultra1080p30') { $btnUltra } elseif ($lastChoice -eq '720p60') { $btn720 } else { $btn1080 }
         $form.CancelButton = $btnCancel
 
         $script:AnimIdx = 0
@@ -417,7 +459,7 @@ function Show-OshawottSelector {
 
         $script:SelfTestStats.ControlsOk = (
             ($null -ne $lblTitle) -and ($null -ne $pnlBubble) -and ($null -ne $lblBubble) -and
-            ($null -ne $btn1080) -and ($null -ne $btn720) -and ($null -ne $btnCancel)
+            ($null -ne $btnUltra) -and ($null -ne $btn1080) -and ($null -ne $btn720) -and ($null -ne $btnCancel)
         )
 
         if ($SelfTestMode) {
@@ -440,7 +482,7 @@ function Show-OshawottSelector {
         $form.Add_Shown({
             $form.Activate()
             $form.BringToFront()
-            if ($lastChoice -eq '720p60') { $btn720.Focus() } else { $btn1080.Focus() }
+            if ($lastChoice -eq 'ultra1080p30') { $btnUltra.Focus() } elseif ($lastChoice -eq '720p60') { $btn720.Focus() } else { $btn1080.Focus() }
             if ($animTimer -and $frames.Count -gt 0) { $animTimer.Start() }
             if ($selfTestTimer) { $selfTestTimer.Start() }
         })
@@ -527,25 +569,33 @@ function Close-Targets {
 try {
     if ($SelfTest) {
         $st = Show-OshawottSelector -SelfTestMode
-        $xml1080 = Test-Fh4ProfileXml -XmlPath $profile1080Path -Label '1080p-30fps'
-        $xml720  = Test-Fh4ProfileXml -XmlPath $profile720Path  -Label '720p-60fps'
+        $xmlUltra = Test-Fh4ProfileXml -XmlPath $profileUltraPath -Label 'ultra-1080p-30fps' -Contract 'Ultra'
+        $xml1080  = Test-Fh4ProfileXml -XmlPath $profile1080Path  -Label '1080p-30fps' -Contract 'Safe'
+        $xml720   = Test-Fh4ProfileXml -XmlPath $profile720Path   -Label '720p-60fps'  -Contract 'Safe'
         $guardianOk = Test-Path $guardianExe
 
         $liveCheckMsg = "omitido (no accesible)"
         $liveOk = $true
         try {
             if (Test-Path $fh4ConfigPath -ErrorAction Stop) {
-                $liveXml = Test-Fh4ProfileXml -XmlPath $fh4ConfigPath -Label 'live'
-                $liveOk = $liveXml.Ok
-                $liveCheckMsg = $liveXml.Detail
+                $liveSafe  = Test-Fh4ProfileXml -XmlPath $fh4ConfigPath -Label 'live-safe'  -Contract 'Safe'
+                $liveUltra = Test-Fh4ProfileXml -XmlPath $fh4ConfigPath -Label 'live-ultra' -Contract 'Ultra'
+                if ($liveSafe.Ok -or $liveUltra.Ok) {
+                    $liveOk = $true
+                    $liveCheckMsg = if ($liveUltra.Ok) { 'live: OK (Ultra)' } else { 'live: OK (Safe)' }
+                } else {
+                    $liveOk = $true
+                    $liveCheckMsg = "live: personalizado (se sobrescribira al elegir perfil)"
+                }
             }
         } catch {
             $liveCheckMsg = "omitido (sin permiso de lectura en sandbox)"
             $liveOk = $true
         }
 
-        $allOk = ($st.Frames -eq 6) -and $st.ControlsOk -and $st.Clicked -and $xml1080.Ok -and $xml720.Ok -and $guardianOk -and $liveOk
+        $allOk = ($st.Frames -eq 6) -and $st.ControlsOk -and $st.Clicked -and $xmlUltra.Ok -and $xml1080.Ok -and $xml720.Ok -and $guardianOk -and $liveOk
         Write-Output ("Frames={0} ControlsOk={1} Clicked={2} Ticks={3}" -f $st.Frames, $st.ControlsOk, $st.Clicked, $st.Ticks)
+        Write-Output $xmlUltra.Detail
         Write-Output $xml1080.Detail
         Write-Output $xml720.Detail
         Write-Output ("LiveConfig: {0}" -f $liveCheckMsg)
@@ -590,7 +640,10 @@ try {
         & $apagonScript -Action Disable
     }
 
-    # 1. Aviso de Proton VPN ANTES de lanzar Steam
+    if ($chosenProfile -eq 'ultra1080p30' -and (-not $shouldCloseAntigravity) -and (Get-Process -Name 'Antigravity*' -ErrorAction SilentlyContinue) -and $ws) {
+        $ansUltra = $ws.Popup("Modo Ultra 1080p necesita el m${cAacute}ximo VRAM_BUDGET posible.`n${cQOpen}Cerrar Antigravity ahora para evitar crasheos D3D?", 20, "Modo Juego v10 - Modo Ultra", 36)
+        if ($ansUltra -eq 6) { $shouldCloseAntigravity = $true }
+    }
     $vpnUp = [bool](Get-NetAdapter -Name 'ProTUN' -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Up' })
     if ($vpnUp -and $ws) {
         [void]$ws.Popup("Proton VPN est${cAacute} conectado (t${cUacute}nel ProTUN activo).`nDescon${cEacute}ctalo ahora para evitar cierres online y pulsa Aceptar.", 25, "Modo Juego v9 - Aviso VPN", 48)
@@ -633,9 +686,21 @@ try {
         $antigravityState = 'Abierto'
     }
 
-    # 4. Aplicar el perfil elegido (1080p-30fps o 720p-60fps) con validacion XML y respaldo previo
-    $selectedXmlPath = if ($chosenProfile -eq '720p60') { $profile720Path } else { $profile1080Path }
-    $profileLabel    = if ($chosenProfile -eq '720p60') { '720p 60 FPS' } else { '1080p 30 FPS' }
+    # 4. Aplicar el perfil elegido (ultra1080p30, 1080p-30fps o 720p-60fps) con validacion XML y respaldo previo
+    $selectedXmlPath = if ($chosenProfile -eq 'ultra1080p30') {
+        $profileUltraPath
+    } elseif ($chosenProfile -eq '720p60') {
+        $profile720Path
+    } else {
+        $profile1080Path
+    }
+    $profileLabel = if ($chosenProfile -eq 'ultra1080p30') {
+        'Modo Ultra 1080p 30 FPS'
+    } elseif ($chosenProfile -eq '720p60') {
+        '720p 60 FPS'
+    } else {
+        '1080p 30 FPS'
+    }
     $fh4ConfigDir    = Split-Path $fh4ConfigPath -Parent
     if ((Test-Path $fh4ConfigDir) -and (Test-Path $selectedXmlPath)) {
         try {
@@ -772,12 +837,12 @@ try {
     Start-Sleep -Seconds 2
     $freeAfter = Get-FreeRamMB
     $utf8NoBomLog = New-Object System.Text.UTF8Encoding($false)
-    $logLine = ("[{0}] v9: Lanzado FH4 ({1}) + Guardian nativo. Antigravity={2} Antes={3}MB Despues={4}MB Limpiado={5}MB" -f $startTime.ToString("yyyy-MM-dd HH:mm:ss"), $profileLabel, $antigravityState, $freeBefore, $freeAfter, $tempFreedMB)
+    $logLine = ("[{0}] v10: Lanzado FH4 ({1}) + Guardian nativo. Antigravity={2} Antes={3}MB Despues={4}MB Limpiado={5}MB" -f $startTime.ToString("yyyy-MM-dd HH:mm:ss"), $profileLabel, $antigravityState, $freeBefore, $freeAfter, $tempFreedMB)
     [System.IO.File]::AppendAllText($logPath, $logLine + [Environment]::NewLine, $utf8NoBomLog)
 
     if ($ws) {
-        $msg = "Perfil aplicado: $profileLabel (v9 VRAM-Safe)`nAntigravity: $antigravityState`nRAM libre antes: $freeBefore MB`nRAM libre ahora: $freeAfter MB`nTemporales limpiados: $tempFreedMB MB`nGuardi${cAacute}n nativo v9 activo (umbral 650 MB)."
-        [void]$ws.Popup($msg, 5, "Modo Juego v9", 64)
+        $msg = "Perfil aplicado: $profileLabel (v10)`nAntigravity: $antigravityState`nRAM libre antes: $freeBefore MB`nRAM libre ahora: $freeAfter MB`nTemporales limpiados: $tempFreedMB MB`nGuardi${cAacute}n nativo v10 activo (umbral 750 MB)."
+        [void]$ws.Popup($msg, 5, "Modo Juego v10", 64)
     }
 } finally {
     if ($mutex) {

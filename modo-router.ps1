@@ -26,7 +26,7 @@ $cDot      = [char]0x00B7 # middle dot
 $cArrow    = [char]0x2192 # right arrow
 
 $createdNew = $false
-$mutex = New-Object System.Threading.Mutex($true, 'Local\ModoRouterLauncherV3', [ref]$createdNew)
+$mutex = New-Object System.Threading.Mutex($true, 'Local\ModoRouterLauncherV4', [ref]$createdNew)
 if (-not $createdNew) {
     if (-not $SelfTest) {
         try {
@@ -194,6 +194,114 @@ function Load-PsychicFrames {
     return $arr
 }
 
+function Show-QuickLoginHelper {
+    param(
+        [string]$VaultPath,
+        [int]$DurationMs = 75000,
+        [switch]$TestMode
+    )
+    $helper = New-Object System.Windows.Forms.Form
+    $helper.Text = 'Login Router'
+    $helper.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::None
+    $helper.ShowInTaskbar = $false
+    $helper.TopMost = $true
+    $helper.StartPosition = [System.Windows.Forms.FormStartPosition]::Manual
+    $helper.Size = New-Object System.Drawing.Size(376, 84)
+    $helper.BackColor = [System.Drawing.Color]::FromArgb(15, 23, 42)
+    $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+    $helper.Location = New-Object System.Drawing.Point(($wa.Right - 392), ($wa.Top + 16))
+
+    $bar = New-Object System.Windows.Forms.Panel
+    $bar.Dock = [System.Windows.Forms.DockStyle]::Left
+    $bar.Width = 5
+    $bar.BackColor = [System.Drawing.Color]::FromArgb(16, 185, 129)
+    $helper.Controls.Add($bar)
+
+    $lbl = New-Object System.Windows.Forms.Label
+    $lbl.Text = "Clave YA en portapapeles (Ctrl+V, 90 s)"
+    $lbl.Location = New-Object System.Drawing.Point(14, 8)
+    $lbl.Size = New-Object System.Drawing.Size(320, 22)
+    $lbl.ForeColor = [System.Drawing.Color]::FromArgb(167, 243, 208)
+    $lbl.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 8.8)
+    $helper.Controls.Add($lbl)
+
+    $btnX = New-Object System.Windows.Forms.Button
+    $btnX.Text = 'X'
+    $btnX.Location = New-Object System.Drawing.Point(342, 6)
+    $btnX.Size = New-Object System.Drawing.Size(26, 22)
+    $btnX.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+    $btnX.FlatAppearance.BorderSize = 0
+    $btnX.BackColor = [System.Drawing.Color]::FromArgb(51, 65, 85)
+    $btnX.ForeColor = [System.Drawing.Color]::White
+    $btnX.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 8.0)
+    $helper.Controls.Add($btnX)
+
+    $btnUser = New-Object System.Windows.Forms.Button
+    $btnUser.Text = '1. Copiar Usuario'
+    $btnUser.Location = New-Object System.Drawing.Point(14, 38)
+    $btnUser.Size = New-Object System.Drawing.Size(166, 32)
+    $btnUser.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+    $btnUser.FlatAppearance.BorderSize = 0
+    $btnUser.BackColor = [System.Drawing.Color]::FromArgb(30, 64, 175)
+    $btnUser.ForeColor = [System.Drawing.Color]::White
+    $btnUser.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 8.8)
+    $helper.Controls.Add($btnUser)
+
+    $btnPass = New-Object System.Windows.Forms.Button
+    $btnPass.Text = '2. Copiar Clave'
+    $btnPass.Location = New-Object System.Drawing.Point(190, 38)
+    $btnPass.Size = New-Object System.Drawing.Size(172, 32)
+    $btnPass.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+    $btnPass.FlatAppearance.BorderSize = 0
+    $btnPass.BackColor = [System.Drawing.Color]::FromArgb(5, 150, 105)
+    $btnPass.ForeColor = [System.Drawing.Color]::White
+    $btnPass.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 8.8)
+    $helper.Controls.Add($btnPass)
+
+    $script:HelperTimer = New-Object System.Windows.Forms.Timer
+    $script:HelperTimer.Interval = if ($TestMode) { 120 } else { $DurationMs }
+    $script:HelperTimer.Add_Tick({
+        try {
+            if ($script:HelperTimer) { $script:HelperTimer.Stop() }
+            if ($helper -and -not $helper.IsDisposed) { $helper.Close() }
+        } catch {}
+    })
+    $btnX.Add_Click({
+        try {
+            if ($script:HelperTimer) { $script:HelperTimer.Stop() }
+            $helper.Close()
+        } catch {}
+    })
+    $btnUser.Add_Click({
+        try {
+            $ru = & $VaultPath -Action StageUser30s -InteractiveUiProof
+            if ($ru -match 'USER_STAGED_30S') {
+                $lbl.Text = "Usuario copiado (30 s) -> pega y pulsa 2"
+            }
+        } catch {
+            $lbl.Text = "No se pudo copiar usuario"
+        }
+    })
+    $btnPass.Add_Click({
+        try {
+            $rp = & $VaultPath -Action StagePass90s -InteractiveUiProof
+            if ($rp -match 'PASS_STAGED_90S') {
+                $lbl.Text = "Clave copiada (90 s) -> pega con Ctrl+V"
+            }
+        } catch {
+            $lbl.Text = "No se pudo copiar clave"
+        }
+    })
+    $helper.Add_Shown({ if ($script:HelperTimer) { $script:HelperTimer.Start() } })
+    try {
+        [void]$helper.ShowDialog()
+        return $true
+    } finally {
+        if ($script:HelperTimer) { try { $script:HelperTimer.Stop(); $script:HelperTimer.Dispose() } catch {}; $script:HelperTimer = $null }
+        $helper.Dispose()
+    }
+}
+
 function Invoke-RouterModeSelection {
     param([string]$ChosenMode)
     # A. Local Windows download limiter (no admin required)
@@ -217,13 +325,14 @@ function Invoke-RouterModeSelection {
         return [PSCustomObject]@{ Ok = $false; Error = "Ticket rechazado: $ticketId"; DlMsg = $dlMsg }
     }
 
-    # C. Build clean prompt (zero credentials inside prompt) and dispatch via lightest model (flash_lite)
+    # C. Build clean prompt (zero credentials inside prompt) and dispatch via Gemini Helium (Low)
     $triggerPrompt = "/modo-router $ChosenMode [Ticket:$ticketId]"
     $sentDirect = $false
+    $passStaged = $false
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     if ($env:ANTIGRAVITY_LS_ADDRESS -and $env:ANTIGRAVITY_AGENTAPI_EXE -and (Test-Path $env:ANTIGRAVITY_AGENTAPI_EXE)) {
         try {
-            $null = & $env:ANTIGRAVITY_AGENTAPI_EXE agentapi new-conversation --model=flash_lite "--title=Modo Router: $ChosenMode" $triggerPrompt
+            $null = & $env:ANTIGRAVITY_AGENTAPI_EXE agentapi new-conversation --model=gemini-helium-low "--title=Modo Router: $ChosenMode" $triggerPrompt
             if ($LASTEXITCODE -eq 0) { $sentDirect = $true }
         } catch {}
     } else {
@@ -263,7 +372,12 @@ function Invoke-RouterModeSelection {
             } catch {}
         }
     }
-    if (-not $sentDirect) {
+    if ($sentDirect) {
+        try {
+            $rp = & $vaultScript -Action StagePass90s -InteractiveUiProof
+            if ($rp -match 'PASS_STAGED_90S') { $passStaged = $true }
+        } catch {}
+    } else {
         try { Set-Clipboard -Value $triggerPrompt } catch {}
     }
 
@@ -273,6 +387,7 @@ function Invoke-RouterModeSelection {
         TicketId = $ticketId
         TriggerPrompt = $triggerPrompt
         SentDirect = $sentDirect
+        PassStaged = $passStaged
         DlMsg = $dlMsg
     }
 }
@@ -309,6 +424,7 @@ function Show-MewMewtwoWindow {
     $script:ReadyMode = $false
     $script:CurrentTrigger = ''
     $script:ShowToastAfterClose = $false
+    $script:ShowLoginHelperAfterClose = $false
 
     $script:SelfTestStats = [PSCustomObject]@{
         MewFrames = 0
@@ -327,7 +443,7 @@ function Show-MewMewtwoWindow {
         $script:SelfTestStats.MewtwoFrames = $m2Frames.Count
 
         $form = New-Object System.Windows.Forms.Form
-        $form.Text = "Modo Router v3 ${cDot} Mew & Mewtwo"
+        $form.Text = "Modo Router v4 ${cDot} Mew & Mewtwo"
         $form.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::FixedDialog
         $form.MaximizeBox = $false
         $form.MinimizeBox = $false
@@ -545,14 +661,19 @@ function Show-MewMewtwoWindow {
             $pnlBubble.BackColor = [System.Drawing.Color]::FromArgb(240, 253, 244)
             $lblBubble.ForeColor = [System.Drawing.Color]::FromArgb(22, 101, 52)
             if ($resObj.SentDirect) {
-                $lblBubble.Text = "${cExclOpen}Nuevo chat ligero (flash_lite) abierto autom${cAacute}ticamente en Antigravity ejecutando Modo $ModeName!"
-                $btnFocusAg.Text = "${cExclOpen}Chat ligero abierto! (cerrando en 3 s...)"
+                $script:ShowLoginHelperAfterClose = [bool]$resObj.PassStaged
+                if ($resObj.PassStaged) {
+                    $lblBubble.Text = "${cExclOpen}Chat en Gemini Helium (Low) abierto! Clave YA copiada al portapapeles (Ctrl+V). Cerrando..."
+                } else {
+                    $lblBubble.Text = "${cExclOpen}Chat en Gemini Helium (Low) abierto autom${cAacute}ticamente ejecutando Modo $ModeName!"
+                }
+                $btnFocusAg.Text = "${cExclOpen}Chat en Helium abierto! (cerrando en 2 s...)"
                 $wsFocus = New-Object -ComObject WScript.Shell
                 if (Get-Process -Name 'Antigravity' -ErrorAction SilentlyContinue) {
                     [void]$wsFocus.AppActivate('Antigravity')
                 }
                 if ($script:AutoCloseTimer) {
-                    $script:AutoCloseTimer.Interval = 3200
+                    $script:AutoCloseTimer.Interval = 2200
                     $script:AutoCloseTimer.Stop()
                     $script:AutoCloseTimer.Start()
                 }
@@ -605,7 +726,7 @@ function Show-MewMewtwoWindow {
         }
 
         $lblSec = New-Object System.Windows.Forms.Label
-        $lblSec.Text = "B${cOacute}veda cifrada ${cDot} Auto-Chat flash_lite"
+        $lblSec.Text = "B${cOacute}veda cifrada ${cDot} Auto-Chat Helium"
         $lblSec.TextAlign = [System.Drawing.ContentAlignment]::MiddleCenter
         $lblSec.Location = New-Object System.Drawing.Point(226, 310)
         $lblSec.Size = New-Object System.Drawing.Size(188, 22)
@@ -698,7 +819,10 @@ function Show-MewMewtwoWindow {
 
         $null = $form.ShowDialog()
         if ($SelfTestMode) { return $script:SelfTestStats }
-        return $script:ShowToastAfterClose
+        return [PSCustomObject]@{
+            ShowToast = $script:ShowToastAfterClose
+            ShowLoginHelper = $script:ShowLoginHelperAfterClose
+        }
     } finally {
         if ($testTimer) { try { $testTimer.Stop(); $testTimer.Dispose() } catch {} }
         if ($script:AutoCloseTimer) { try { $script:AutoCloseTimer.Stop(); $script:AutoCloseTimer.Dispose() } catch {}; $script:AutoCloseTimer = $null }
@@ -714,9 +838,10 @@ function Show-MewMewtwoWindow {
 try {
     if ($SelfTest) {
         $st = Show-MewMewtwoWindow -SelfTestMode
+        $helperOk = Show-QuickLoginHelper -VaultPath $vaultScript -TestMode
         $vaultOk = Test-Path $vaultScript
-        Write-Output ("MewFrames={0} MewtwoFrames={1} ControlsOk={2} MewClicked={3} MewtwoClicked={4} Ticks={5} VaultScript={6} AutoCloseFired={7}" -f $st.MewFrames, $st.MewtwoFrames, $st.ControlsOk, $st.MewClicked, $st.MewtwoClicked, $st.Ticks, $vaultOk, $st.AutoCloseFired)
-        if ($st.MewFrames -eq 6 -and $st.MewtwoFrames -eq 6 -and $st.ControlsOk -and $st.MewClicked -and $st.MewtwoClicked -and $vaultOk -and $st.AutoCloseFired) {
+        Write-Output ("MewFrames={0} MewtwoFrames={1} ControlsOk={2} MewClicked={3} MewtwoClicked={4} Ticks={5} VaultScript={6} AutoCloseFired={7} HelperOk={8}" -f $st.MewFrames, $st.MewtwoFrames, $st.ControlsOk, $st.MewClicked, $st.MewtwoClicked, $st.Ticks, $vaultOk, $st.AutoCloseFired, $helperOk)
+        if ($st.MewFrames -eq 6 -and $st.MewtwoFrames -eq 6 -and $st.ControlsOk -and $st.MewClicked -and $st.MewtwoClicked -and $vaultOk -and $st.AutoCloseFired -and $helperOk) {
             Write-Output '[SELF-TEST OK]'
             exit 0
         }
@@ -724,8 +849,10 @@ try {
         exit 1
     }
 
-    $showToast = Show-MewMewtwoWindow
-    if ($showToast) {
+    $after = Show-MewMewtwoWindow
+    if ($after -and $after.ShowLoginHelper) {
+        $null = Show-QuickLoginHelper -VaultPath $vaultScript -DurationMs 75000
+    } elseif ($after -and $after.ShowToast) {
         Show-TopRightToast -Text "Comando en portapapeles ${cArrow} Pulsa Ctrl+V y Enter en el chat de Antigravity." -DurationMs 7000
     }
 } finally {

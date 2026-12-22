@@ -12,10 +12,10 @@ Incluye tres lanzadores visuales con sprites pixel art (**Oshawott**, **Piplup**
 
 | Módulo | Mascota | Función principal | Consumo en segundo plano |
 | :--- | :---: | :--- | :---: |
-| **Modo Juego `v9` VRAM-Safe** | Oshawott animado | Aplica perfiles XML seguros para VRAM, limpia RAM/DNS/CEF, desactiva overlays y lanza Steam sin GPU CEF junto con `fh4-guardian.exe`. | `~4 MB` (solo jugando) |
+| **Modo Juego `v10`** | Oshawott animado | 3 perfiles XML (**`Modo Ultra 1080p · 30 FPS`**, `VRAM-Safe 1080p`, `720p 60 FPS`), limpieza RAM/DNS/CEF y `fh4-guardian.exe` `v10` (`750 MB`). | `~4 MB` (solo jugando) |
 | **Modo Trabajo** | Piplup animado | Cierra residuos de juego, restaura el plan `Balanced` en AC, abre utilidades laborales y Brave Work sin duplicar pestañas. | `0 MB` (se cierra en 4 s) |
 | **Modo Apagón `v2`** | Snorlax | Plan de energía DC personalizado + `EcoQoS` + vigilante nativo C# `WM_POWERBROADCAST` con Guardián Eco-Pasivo (`120 s`, solo en batería, `Window-Safe`). | `~0.5–2 MB` |
-| **Modo Router `v3`** | Mew & Mewtwo animados | Selector de 3 perfiles para router `Nokia G-0126G-A` (`UltraLigero`, `Medio`, `UltraRapido`), bóveda cifrada DPAPI+AES+HMAC, tickets de un solo uso, sidecar auto-chat (`modo-router-trigger`) y skill `/modo-router` en **`flash_lite`**. | `0 MB` (launcher) / `~2 MB` (trigger opcional) |
+| **Modo Router `v4`** | Mew & Mewtwo animados | Selector de 3 perfiles para router `Nokia G-0126G-A` (`UltraLigero`, `Medio`, `UltraRapido`), bóveda cifrada DPAPI+AES+HMAC, tickets de un solo uso con prueba sandboxed, auto-chat **`gemini-helium-low`**, clave automática en portapapeles (`90 s`) y barra de login en 1 clic. | `0 MB` (launcher) / `~2 MB` (trigger opcional) |
 | **Medidor de Contexto** | — | Lee el uso de tokens de `transcript.jsonl` (`Ver-Contexto.ps1`, `-NoGui` opcional). | `0 MB` |
 
 ---

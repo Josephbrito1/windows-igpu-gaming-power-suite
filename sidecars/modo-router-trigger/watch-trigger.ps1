@@ -146,13 +146,19 @@ function Process-DispatchIfPresent {
     $title  = "Modo Router: $mode"
     $ok = $false
     $status = 'ERROR'
+    $usedModel = 'gemini-helium-low'
     try {
-        $out = & $lsExe agentapi new-conversation --model=flash_lite "--title=$title" $prompt 2>&1
+        $out = & $lsExe agentapi new-conversation --model=gemini-helium-low "--title=$title" $prompt 2>&1
         $exitCode = $LASTEXITCODE
+        if ($exitCode -ne 0) {
+            $usedModel = 'flash_lite'
+            $out = & $lsExe agentapi new-conversation --model=flash_lite "--title=$title" $prompt 2>&1
+            $exitCode = $LASTEXITCODE
+        }
         if ($exitCode -eq 0) {
             $ok = $true
-            $status = 'DISPATCHED'
-            Write-Output ("[{0}] Dispatched mode={1} model=flash_lite" -f (Get-Date -Format 'HH:mm:ss'), $mode)
+            $status = "DISPATCHED_$usedModel"
+            Write-Output ("[{0}] Dispatched mode={1} model={2}" -f (Get-Date -Format 'HH:mm:ss'), $mode, $usedModel)
         } else {
             $status = "AGENTAPI_EXIT_$exitCode"
             Write-Output ("[{0}] Dispatch failed mode={1} exit={2}" -f (Get-Date -Format 'HH:mm:ss'), $mode, $exitCode)
@@ -172,7 +178,7 @@ $watcher.IncludeSubdirectories = $false
 $watcher.NotifyFilter = [System.IO.NotifyFilters]::FileName -bor [System.IO.NotifyFilters]::LastWrite -bor [System.IO.NotifyFilters]::CreationTime -bor [System.IO.NotifyFilters]::Size
 
 Trim-SelfMemory
-Write-Output ("[{0}] Modo Router Auto-Chat Trigger ready (model=flash_lite)" -f (Get-Date -Format 'HH:mm:ss'))
+Write-Output ("[{0}] Modo Router Auto-Chat Trigger ready (model=gemini-helium-low)" -f (Get-Date -Format 'HH:mm:ss'))
 
 try {
     while ($true) {

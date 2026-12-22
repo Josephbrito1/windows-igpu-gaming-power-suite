@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO — Optimización Laptop & Router (Joseph)
 
-Última actualización: `2026-12-21`
+Última actualización: `2026-12-22`
 
 ## 1. Usuario y Hardware
 - **Nombre:** Joseph (carpeta física de Windows: `C:\Users\Josep`, **no** renombrar rutas).
@@ -12,12 +12,14 @@
 ## 2. Router (`Nokia G-0126G-A` + Mini UPS 10,000 mAh) y Modo Router (Mew & Mewtwo)
 - Panel `http://192.168.0.1` en modo actual **`UltraLigero`**: banda `5 GHz` (160 MHz) desactivada, `2.4 GHz` SSID `Friday` activo al **`25%` TX** en modo **`802.11g/n`** (`MU-MIMO OFF`, `WPS OFF`, quita el `6` de Wi-Fi 6 en móviles), `LEDs OFF` y `UPnP/DLNA OFF`.
 - Consumo reducido de ~`7.8 W` → ~`5.2 W` → **~`4.8–5.0 W`** (~6.3–6.6 h de autonomía en Mini UPS nuevo; ~8.0–8.5 h si se apaga `2.4 GHz` usando Ethernet `100 Mbps`).
-- **Lanzador visual `Modo Router v3` (Mew & Mewtwo animados + Auto-Chat ligero):** `modo-router.ps1` + `Abrir-ModoRouter.vbs` + acceso directo `C:\Users\Josep\OneDrive\Desktop\Modo Router.lnk` (`mew-mewtwo-router.ico`).
-  - **Auto-Chat oficial (`modo-router-trigger`):** sidecar `"command"` de Antigravity (`C:\Users\Josep\.gemini\config\sidecars\modo-router-trigger\sidecar.json` + `watch-trigger.ps1`, espejo en `sidecars\modo-router-trigger\`) que vigila `dispatch-request.json` sin credenciales (`FileSystemWatcher`, `~2 MB` RAM, validación estricta regex + ventana `60 s`) y abre automáticamente un **nuevo chat en el modelo más ligero (`flash_lite`)** con `/modo-router <Modo> [Ticket:<HEX32>]` y cierra la ventana sola en `3 s` (con respaldo `Ctrl+V` si el trigger aún no está habilitado).
+- **Lanzador visual `Modo Router v4` (Mew & Mewtwo animados + Auto-Chat `Gemini Helium (Low)` + Login Rápido):** `modo-router.ps1` + `Abrir-ModoRouter.vbs` + acceso directo `C:\Users\Josep\OneDrive\Desktop\Modo Router.lnk` (`mew-mewtwo-router.ico`).
+  - **Auto-Chat oficial (`modo-router-trigger`):** sidecar `"command"` de Antigravity (`C:\Users\Josep\.gemini\config\sidecars\modo-router-trigger\sidecar.json` + `watch-trigger.ps1`, espejo en `sidecars\modo-router-trigger\`) que usa **`--model=gemini-helium-low`** (con respaldo `flash_lite`) para abrir siempre **`Gemini Helium (Low)`** en vez de `Orchestrator (Carbon)`.
+  - **Login en 1 clic sin perder tiempo:** al despachar un perfil, deja la clave copiada automáticamente al portapapeles (`StagePass90s`, auto-borrado a los `90 s`) y abre una barra flotante compacta (`Show-QuickLoginHelper`, `75 s`) con botones **`1. Copiar Usuario`** y **`2. Copiar Clave`**.
+  - **Verificación sandboxed sin popups:** `MintTicket` escribe una prueba pública sin secretos (`.router-ticket-grant.json`, ignorada en Git) para que `VerifyAndBurnTicket` valide y queme (`Burn-on-Read`) el ticket dentro del sandbox sin pedir `BypassSandbox: true`.
   - **1. `UltraLigero` (Mew):** `5 GHz OFF`, `2.4 GHz 25% TX`, `802.11g/n` (`MU-MIMO OFF`) + red `Friday` en uso medido (`cost=Fixed`) para frenar descargas automáticas de fondo en Windows.
   - **2. `Medio` (Equilibrio):** `5 GHz OFF`, `2.4 GHz 50% TX`, `802.11b/g/n/ax` (reactiva el **`6`** de Wi-Fi 6 en móviles, `MU-MIMO OFF`) + `cost=Unrestricted`.
   - **3. `UltraRapido` (Mewtwo):** `2.4 GHz` + `5 GHz` (`160 MHz` Wi-Fi 6) al **`100%` TX** con `MU-MIMO ON` + `cost=Unrestricted`.
-- **Skill global `/modo-router`** (`C:\Users\Josep\.gemini\config\skills\modo-router\SKILL.md`, espejo en `skills\modo-router\SKILL.md`): delega al navegador con **`Model: "flash_lite"`** y navega el SPA `web_whw` por menú lateral/hash (sin `reload`/`goto` completo para no borrar `sessionStorage`).
+- **Skill global `/modo-router`** (`C:\Users\Josep\.gemini\config\skills\modo-router\SKILL.md`, espejo en `skills\modo-router\SKILL.md`): delega al navegador con **`Model: "Gemini Helium (Low)"`**, prohíbe `ask_custom_permission` y navega el SPA `web_whw` por menú lateral/hash.
 - **Estado actual del router (`2026-12-21`):** sigue en **`UltraLigero`** (`25%` TX, `802.11g/n`, `5 GHz OFF`) a la espera de iniciar sesión en el panel Browser integrado de Antigravity (`#/login`) para aplicar `Modo Medio` (`cost=Unrestricted` ya restaurado en Windows).
 - **Bóveda cifrada `RouterVault.ps1` (cero contraseñas en texto plano ni en Git):**
   - Ubicación aislada `%LOCALAPPDATA%\ModoRouterVault` con ACL NTFS exclusiva del usuario y `SYSTEM`.
@@ -45,10 +47,13 @@
 - Abre `PowerToys`, `NetBird`, `ODB-Client.exe` (sin consola visible), `LogCounter` y `Brave Work (Profile 4)` sin duplicar pestañas; URLs laborales externalizadas en `work-urls.local.json` (excluido de Git; plantilla en `work-urls.example.json`).
 - Saluda a **Joseph** con Piplup animado y se cierra solo en 4 s (`0 MB` en segundo plano).
 
-## 5. Modo Juego `v9` VRAM-Safe (Oshawott animado)
+## 5. Modo Juego `v10` (3 Perfiles: `Modo Ultra 1080p`, `VRAM-Safe 1080p`, `720p 60 FPS`)
 - Carpeta: `C:\Users\Josep\.gemini\antigravity\scratch\optimizar-ram\`
 - Acceso directo: `C:\Users\Josep\OneDrive\Desktop\Modo Juego.lnk` (`Abrir-ModoJuego.vbs` → `modo-juego.ps1`).
-- Guardián nativo C#: `fh4-guardian.exe` (`fh4-guardian.cs`, ~4 MB RAM, umbral **`650 MB / 30 s`**, rotación de log `>512 KB`, bloqueo periódico de overlays `GameBar*`, `XboxPcApp*`, `WidgetService`, `PhoneExperienceHost`, actualizadores de navegadores; `explorer`/`svchost`/`ctfmon`/`Xbl*` intactos).
+- Guardián nativo C#: `fh4-guardian.exe` `v10` (`fh4-guardian.cs`, ~4 MB RAM, umbral elevado a **`750 MB / 30 s`** para proteger el `VRAM_BUDGET` dinámico WDDM en `Modo Ultra`, rotación de log `>512 KB`, bloqueo periódico de overlays).
+- **Nuevo perfil `Modo Ultra 1080p · 30 FPS` (`UserConfigSelections-ultra-1080p-30fps.xml`):**
+  - Basado en la telemetría real (`2026-12-19`, `TEX=High` 850 MB llenó `3345/3345MB` a los `28.9 min`, mientras `Medium` 550 MB ahorra **`300 MB`**).
+  - Texturas **`Medium` (`550 MB` pool, `DropQualityLevels=1`)** + **Filtrado Anisotrópico (`Anisotropic=2`, `0 MB` VRAM)**, geometría `EnvDetail=2`, vegetación `ProceduralQuality=1`, sombras `Low` (`16 taps`, `CloudShadow=1`) + **`SSAO=1` (oclusión ambiental)**, iluminación **`ShaderQuality=1` (`FWDPlusQuality=High`, `TerrainParallax=Medium`) + `LensEffects=1` (`GodRays`, `SunFlare`, `Bloom`)**, reflejos **`CubemapResolution=1` + `SSRQuality=1` (`Low`)** y carro HD **`CarLOD=1` (`2048p`)** a **30 FPS bloqueados**, manteniendo `MSAA=0`, `FXAA=1`, `MirrorQuality=0`, `WindshieldReflectionQuality=0` y `DeformableSnowQuality=0`.
 - **Causa raíz forense del crash `19:05:16` (`v8` → `v9`):**
   - `CrashReport.xml` confirmó `[CRASH D3D=0x80004005 VRAM=3257/3251MB]` en **`UI_SCENE="PauseMenuTiled"`** con `MinLibre=66MB` (`8.1 min`).
   - **Descubrimiento clave:** En modo `Custom`, Forza Horizon 4 **regenera `<settings>` desde `<selections>` al arrancar**, sobrescribiendo los recortes manuales de `v8`:
