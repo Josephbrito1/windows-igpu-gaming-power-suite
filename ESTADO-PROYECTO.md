@@ -10,8 +10,8 @@
 - **Permisos:** explicar siempre en 1 línea corta en español para qué sirve cualquier permiso antes de pedirlo.
 
 ## 2. Router (`Nokia G-0126G-A` + Mini UPS 10,000 mAh)
-- Panel `http://192.168.0.1` optimizado: banda `5 GHz` (160 MHz) desactivada, `2.4 GHz` SSID `Friday` activo al `50%` TX y `MU-MIMO OFF`, LEDs `OFF`.
-- Consumo reducido de ~`7.8 W` a ~`5.2 W` (~6 h de autonomía en Mini UPS).
+- Panel `http://192.168.0.1` optimizado al máximo inalámbrico: banda `5 GHz` (160 MHz) desactivada, `2.4 GHz` SSID `Friday` activo al **`25%` TX** en modo **`802.11g/n`** (`MU-MIMO OFF`, `WPS OFF`), `LEDs OFF` y `UPnP/DLNA OFF`.
+- Consumo reducido de ~`7.8 W` → ~`5.2 W` → **~`4.8–5.0 W`** (~6.3–6.6 h de autonomía en Mini UPS nuevo; ~8.0–8.5 h si se apaga `2.4 GHz` usando Ethernet `100 Mbps`).
 
 ## 3. Modo Apagón `v2` (Snorlax pixel art + Guardián Eco-Pasivo)
 - Carpeta operativa: `C:\Users\Josep\.gemini\antigravity\scratch\modo-apagon\` (espejo limpio versionado en `optimizar-ram\modo-apagon\`).

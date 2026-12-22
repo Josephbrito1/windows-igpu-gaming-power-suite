@@ -84,7 +84,7 @@ Carpeta versionada: `modo-apagon/` (espejo limpio sin logs ni `state.json`).
   - Se pausa automáticamente al conectar el cargador para no interferir en `AC` y respeta los estados de bajo consumo `C8/C10` del CPU.
 - **Limpieza raíz de segundo plano (`optimizar-segundo-plano-usuario.ps1`):** desactiva Search Highlights (`IsDynamicSearchBoxEnabled=0`) y Bing (`BingSearchEnabled=0`) en `HKCU`, bloquea la ejecución UWP en segundo plano (`WhatsApp`, `Claude`, `Edge`, `Widgets`, `Copilot`, etc.), y elimina autoarranques no laborales en `HKCU\...\Run` con respaldos automáticos en `backup-v2/` (reversible desde `revertir-usuario-v2.ps1`).
 - **Resultado real medido:** **6h 24m** de autonomía en uso real.
-- **Router (`Nokia G-0126G-A` + Mini UPS 10,000 mAh):** desactivar banda `5 GHz` (160 MHz), dejar `2.4 GHz` al `50%` TX con `MU-MIMO OFF` y apagar LEDs redujo el consumo de ~`7.8 W` a ~`5.2 W` (~6 h de autonomía).
+- **Router (`Nokia G-0126G-A` + Mini UPS 10,000 mAh):** desactivar banda `5 GHz` (160 MHz), dejar `2.4 GHz` al **`25%` TX** en modo **`802.11g/n`** (`MU-MIMO OFF`, `WPS OFF`) y apagar `LEDs` y `UPnP/DLNA` redujo el consumo de ~`7.8 W` a **~`4.8–5.0 W`** (~6.3–6.6 h en Mini UPS nuevo, o ~8.0–8.5 h apagando `2.4 GHz` por cable Ethernet `100 Mbps`).
 
 ---
 
