@@ -9,9 +9,19 @@
 - **Seguridad (NO tocar nunca):** `Cynet*`, `vanta*`, `osquery*`, servicio `Netbird`, `Teramind` durante horario laboral.
 - **Permisos:** explicar siempre en 1 línea corta en español para qué sirve cualquier permiso antes de pedirlo.
 
-## 2. Router (`Nokia G-0126G-A` + Mini UPS 10,000 mAh)
-- Panel `http://192.168.0.1` optimizado al máximo inalámbrico: banda `5 GHz` (160 MHz) desactivada, `2.4 GHz` SSID `Friday` activo al **`25%` TX** en modo **`802.11g/n`** (`MU-MIMO OFF`, `WPS OFF`), `LEDs OFF` y `UPnP/DLNA OFF`.
+## 2. Router (`Nokia G-0126G-A` + Mini UPS 10,000 mAh) y Modo Router (Mew & Mewtwo)
+- Panel `http://192.168.0.1` en modo actual **`UltraLigero`**: banda `5 GHz` (160 MHz) desactivada, `2.4 GHz` SSID `Friday` activo al **`25%` TX** en modo **`802.11g/n`** (`MU-MIMO OFF`, `WPS OFF`, quita el `6` de Wi-Fi 6 en móviles), `LEDs OFF` y `UPnP/DLNA OFF`.
 - Consumo reducido de ~`7.8 W` → ~`5.2 W` → **~`4.8–5.0 W`** (~6.3–6.6 h de autonomía en Mini UPS nuevo; ~8.0–8.5 h si se apaga `2.4 GHz` usando Ethernet `100 Mbps`).
+- **Lanzador visual `Modo Router` (Mew & Mewtwo animados):** `modo-router.ps1` + `Abrir-ModoRouter.vbs` + acceso directo `C:\Users\Josep\OneDrive\Desktop\Modo Router.lnk` (`mew-mewtwo-router.ico`).
+  - **1. `UltraLigero` (Mew):** `5 GHz OFF`, `2.4 GHz 25% TX`, `802.11g/n` (`MU-MIMO OFF`) + red `Friday` en uso medido (`cost=Fixed`) para frenar descargas automáticas de fondo en Windows.
+  - **2. `Medio` (Equilibrio):** `5 GHz OFF`, `2.4 GHz 50% TX`, `802.11b/g/n/ax` (reactiva el **`6`** de Wi-Fi 6 en móviles, `MU-MIMO OFF`) + `cost=Unrestricted`.
+  - **3. `UltraRapido` (Mewtwo):** `2.4 GHz` + `5 GHz` (`160 MHz` Wi-Fi 6) al **`100%` TX** con `MU-MIMO ON` + `cost=Unrestricted`.
+- **Skill global `/modo-router`** (`C:\Users\Josep\.gemini\config\skills\modo-router\SKILL.md`, espejo en `skills\modo-router\SKILL.md`): delega al navegador con **`Gemini Helium (Low)`**.
+- **Bóveda cifrada `RouterVault.ps1` (cero contraseñas en texto plano ni en Git):**
+  - Ubicación aislada `%LOCALAPPDATA%\ModoRouterVault` con ACL NTFS exclusiva del usuario y `SYSTEM`.
+  - Cifrado `AES-256-CBC` + `DPAPI CurrentUser` + entropía aleatoria de `256 bits` + `HMAC-SHA256` (+ PIN opcional `PBKDF2-HMAC-SHA256` `210,000` iteraciones).
+  - Huella física ARP (`gateway.sha256` de `192.168.0.1`, Anti-Evil-Twin), tickets `Burn-on-Read` de `180 s` emitidos solo por clic humano (`-InteractiveUiProof`, Anti-Prompt-Injection) y bloqueo por fuerza bruta (`3` fallos → `15 min`).
+  - Verificado con `Test-RouterSecurity.ps1`: **`8 PASS / 0 FAIL`**; `-SelfTest` visual: **`[SELF-TEST OK]`**.
 
 ## 3. Modo Apagón `v2` (Snorlax pixel art + Guardián Eco-Pasivo)
 - Carpeta operativa: `C:\Users\Josep\.gemini\antigravity\scratch\modo-apagon\` (espejo limpio versionado en `optimizar-ram\modo-apagon\`).

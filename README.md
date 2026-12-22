@@ -15,6 +15,7 @@ Incluye tres lanzadores visuales con sprites pixel art (**Oshawott**, **Piplup**
 | **Modo Juego `v9` VRAM-Safe** | Oshawott animado | Aplica perfiles XML seguros para VRAM, limpia RAM/DNS/CEF, desactiva overlays y lanza Steam sin GPU CEF junto con `fh4-guardian.exe`. | `~4 MB` (solo jugando) |
 | **Modo Trabajo** | Piplup animado | Cierra residuos de juego, restaura el plan `Balanced` en AC, abre utilidades laborales y Brave Work sin duplicar pestañas. | `0 MB` (se cierra en 4 s) |
 | **Modo Apagón `v2`** | Snorlax | Plan de energía DC personalizado + `EcoQoS` + vigilante nativo C# `WM_POWERBROADCAST` con Guardián Eco-Pasivo (`120 s`, solo en batería, `Window-Safe`). | `~0.5–2 MB` |
+| **Modo Router** | Mew & Mewtwo animados | Selector de 3 perfiles para router `Nokia G-0126G-A` (`UltraLigero`, `Medio`, `UltraRapido`), bóveda cifrada DPAPI+AES+HMAC, tickets de un solo uso y skill `/modo-router` en `Gemini Helium (Low)`. | `0 MB` (tras elegir) |
 | **Medidor de Contexto** | — | Lee el uso de tokens de `transcript.jsonl` (`Ver-Contexto.ps1`, `-NoGui` opcional). | `0 MB` |
 
 ---
@@ -85,6 +86,35 @@ Carpeta versionada: `modo-apagon/` (espejo limpio sin logs ni `state.json`).
 - **Limpieza raíz de segundo plano (`optimizar-segundo-plano-usuario.ps1`):** desactiva Search Highlights (`IsDynamicSearchBoxEnabled=0`) y Bing (`BingSearchEnabled=0`) en `HKCU`, bloquea la ejecución UWP en segundo plano (`WhatsApp`, `Claude`, `Edge`, `Widgets`, `Copilot`, etc.), y elimina autoarranques no laborales en `HKCU\...\Run` con respaldos automáticos en `backup-v2/` (reversible desde `revertir-usuario-v2.ps1`).
 - **Resultado real medido:** **6h 24m** de autonomía en uso real.
 - **Router (`Nokia G-0126G-A` + Mini UPS 10,000 mAh):** desactivar banda `5 GHz` (160 MHz), dejar `2.4 GHz` al **`25%` TX** en modo **`802.11g/n`** (`MU-MIMO OFF`, `WPS OFF`) y apagar `LEDs` y `UPnP/DLNA` redujo el consumo de ~`7.8 W` a **~`4.8–5.0 W`** (~6.3–6.6 h en Mini UPS nuevo, o ~8.0–8.5 h apagando `2.4 GHz` por cable Ethernet `100 Mbps`).
+
+---
+
+## 3B. Modo Router (Mew & Mewtwo animados + Bóveda Cifrada)
+
+Permite alternar entre **3 perfiles** del router `Nokia G-0126G-A` (`http://192.168.0.1`) mediante un lanzador visual con **Mew y Mewtwo animados** (`modo-router.ps1` + `Abrir-ModoRouter.vbs`) y la skill global `/modo-router` ejecutada con el modelo ligero **`Gemini Helium (Low)`**:
+
+| Perfil | 5 GHz | 2.4 GHz | Icono `6` (Wi-Fi 6) | Descargas Windows | Consumo estimado |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **1. `UltraLigero`** (Mew) | `OFF` | `25% TX` · `802.11g/n` · `MU-MIMO OFF` | No (ahorra sobrecarga `ax`) | Limitadas (`cost=Fixed`) | `~4.8–5.0 W` |
+| **2. `Medio`** | `OFF` | `50% TX` · `802.11b/g/n/ax` · `MU-MIMO OFF` | Sí (`802.11ax` activo) | Normales (`Unrestricted`) | `~5.2 W` |
+| **3. `UltraRapido`** (Mewtwo) | `ON` (`160 MHz` · `100%`) | `100% TX` · `802.11b/g/n/ax` · `MU-MIMO ON` | Sí (`2.4 + 5 GHz`) | Sin límite (`Unrestricted`) | `~7.8 W` |
+
+### Arquitectura de seguridad (7 capas — `RouterVault.ps1`)
+Ninguna credencial se guarda en texto plano, en el prompt ni en Git:
+1. **Aislamiento y NTFS ACL:** bóveda en `%LOCALAPPDATA%\ModoRouterVault` sin herencia y con acceso exclusivo al usuario actual y `SYSTEM`.
+2. **Cifrado multicapa:** `AES-256-CBC` + `DPAPI (CurrentUser)` + entropía aleatoria de `256 bits` + firma `HMAC-SHA256` (y **PIN opcional** `PBKDF2-HMAC-SHA256`, `210,000` iteraciones).
+3. **Huella física ARP (`gateway.sha256`):** verifica la dirección MAC real de `192.168.0.1` antes de emitir o consumir tickets (bloquea redes falsas / Evil-Twin).
+4. **Tickets de un solo uso firmados por clic humano:** `-InteractiveUiProof`, validez estricta de **`180 s`**, vinculados al modo exacto y destruidos con sobrescritura de ceros (`Burn-on-Read`) antes de devolver la credencial.
+5. **Escudo anti-fuerza bruta:** `3` fallos en `10 min` bloquean la bóveda durante `15 min` y registran eventos sin secretos en `security-audit.log`.
+6. **Aislamiento de la skill `/modo-router`:** solo acepta `http://192.168.0.1`, prohíbe tocar `WAN`/`DMZ`/`Puertos`/`Firewall`/`Contraseña` y trata todo texto del panel como dato no confiable (anti-prompt-injection).
+7. **Suite automatizada `Test-RouterSecurity.ps1`:** `8/8` pruebas aprobadas (fugas, ACL, sin ticket, fuzzing/injection, HMAC, anti-replay, MAC ARP y lockout).
+
+```powershell
+# Autoprueba visual de Mew y Mewtwo (sin emitir tickets ni tocar Wi-Fi)
+powershell -NoProfile -ExecutionPolicy Bypass -File .\modo-router.ps1 -SelfTest
+# Suite de 8 pruebas de seguridad
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Test-RouterSecurity.ps1
+```
 
 ---
 

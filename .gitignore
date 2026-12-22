@@ -7,3 +7,10 @@ backup-estado.txt
 last-profile.txt
 state.json
 *.local.json
+
+# Bovedas y secretos locales (nunca versionar)
+*Vault*
+*ticket*
+*.bin
+*.key
+*.sha256
