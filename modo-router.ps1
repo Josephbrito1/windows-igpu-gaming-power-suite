@@ -303,7 +303,8 @@ function Show-MewMewtwoWindow {
     $form      = $null
     $animTimer = $null
     $testTimer = $null
-    $autoCloseTimer = $null
+    $script:AutoCloseTimer = $null
+    $script:SkipFocusOnClose = [bool]$SelfTestMode
 
     $script:ReadyMode = $false
     $script:CurrentTrigger = ''
@@ -316,6 +317,7 @@ function Show-MewMewtwoWindow {
         MewtwoClicked = $false
         Ticks = 0
         ControlsOk = $false
+        AutoCloseFired = $false
     }
 
     try {
@@ -469,6 +471,7 @@ function Show-MewMewtwoWindow {
         $btnFocusAg.ForeColor = [System.Drawing.Color]::White
         $btnFocusAg.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 9.5)
         $btnFocusAg.Add_Click({
+            if ($script:AutoCloseTimer) { try { $script:AutoCloseTimer.Stop() } catch {} }
             if ($script:CurrentTrigger) {
                 try { Set-Clipboard -Value $script:CurrentTrigger } catch {}
             }
@@ -490,7 +493,7 @@ function Show-MewMewtwoWindow {
         $btnCopyPass.Size = New-Object System.Drawing.Size(210, 34)
         $btnCopyPass.FlatStyle = [System.Windows.Forms.FlatStyle]::Standard
         $btnCopyPass.Add_Click({
-            if ($autoCloseTimer) { try { $autoCloseTimer.Stop() } catch {} }
+            if ($script:AutoCloseTimer) { try { $script:AutoCloseTimer.Stop() } catch {} }
             try {
                 $r = & $vaultScript -Action CopyPassTemp10s -InteractiveUiProof
                 if ($r -match 'PASS_COPIED_10S') {
@@ -509,7 +512,7 @@ function Show-MewMewtwoWindow {
         $btnBack.Size = New-Object System.Drawing.Size(160, 34)
         $btnBack.FlatStyle = [System.Windows.Forms.FlatStyle]::Standard
         $btnBack.Add_Click({
-            if ($autoCloseTimer) { try { $autoCloseTimer.Stop() } catch {} }
+            if ($script:AutoCloseTimer) { try { $script:AutoCloseTimer.Stop() } catch {} }
             $script:ReadyMode = $false
             $pnlDone.Visible = $false
             $pnlSelect.Visible = $true
@@ -548,20 +551,11 @@ function Show-MewMewtwoWindow {
                 if (Get-Process -Name 'Antigravity' -ErrorAction SilentlyContinue) {
                     [void]$wsFocus.AppActivate('Antigravity')
                 }
-                if (-not $autoCloseTimer) {
-                    $autoCloseTimer = New-Object System.Windows.Forms.Timer
-                    $autoCloseTimer.Interval = 3200
-                    $autoCloseTimer.Add_Tick({
-                        $autoCloseTimer.Stop()
-                        $wsClose = New-Object -ComObject WScript.Shell
-                        if (Get-Process -Name 'Antigravity' -ErrorAction SilentlyContinue) {
-                            [void]$wsClose.AppActivate('Antigravity')
-                        }
-                        $form.Close()
-                    })
+                if ($script:AutoCloseTimer) {
+                    $script:AutoCloseTimer.Interval = 3200
+                    $script:AutoCloseTimer.Stop()
+                    $script:AutoCloseTimer.Start()
                 }
-                $autoCloseTimer.Stop()
-                $autoCloseTimer.Start()
             } else {
                 $lblBubble.Text = "Activa una vez 'Modo Router Auto-Chat Trigger' en Antigravity para abrir chats solos. Por ahora ya copi${cEacute} el comando: pulsa el bot${cOacute}n verde (Ctrl+V)."
                 $btnFocusAg.Text = 'Enfocar Antigravity para pegar (Ctrl+V y Enter)'
@@ -629,6 +623,25 @@ function Show-MewMewtwoWindow {
 
         $form.CancelButton = $btnCancel
 
+        $script:AutoCloseTimer = New-Object System.Windows.Forms.Timer
+        $script:AutoCloseTimer.Interval = 3200
+        $script:AutoCloseTimer.Add_Tick({
+            try {
+                if ($script:AutoCloseTimer) { $script:AutoCloseTimer.Stop() }
+                $script:SelfTestStats.AutoCloseFired = $true
+                if (-not $script:SkipFocusOnClose) {
+                    $wsClose = New-Object -ComObject WScript.Shell
+                    if (Get-Process -Name 'Antigravity' -ErrorAction SilentlyContinue) {
+                        [void]$wsClose.AppActivate('Antigravity')
+                    }
+                }
+                if ($form -and -not $form.IsDisposed) {
+                    $form.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+                    $form.Close()
+                }
+            } catch {}
+        })
+
         $script:AnimIdx = 0
         $animTimer = New-Object System.Windows.Forms.Timer
         $animTimer.Interval = 150
@@ -670,8 +683,8 @@ function Show-MewMewtwoWindow {
                 if ($script:TestMs -ge 900 -and -not $script:SelfTestStats.MewtwoClicked) { & $clickM2 }
                 if ($script:TestMs -ge 1500) {
                     $testTimer.Stop()
-                    $form.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
-                    $form.Close()
+                    $script:AutoCloseTimer.Interval = 120
+                    $script:AutoCloseTimer.Start()
                 }
             })
         }
@@ -688,7 +701,7 @@ function Show-MewMewtwoWindow {
         return $script:ShowToastAfterClose
     } finally {
         if ($testTimer) { try { $testTimer.Stop(); $testTimer.Dispose() } catch {} }
-        if ($autoCloseTimer) { try { $autoCloseTimer.Stop(); $autoCloseTimer.Dispose() } catch {} }
+        if ($script:AutoCloseTimer) { try { $script:AutoCloseTimer.Stop(); $script:AutoCloseTimer.Dispose() } catch {}; $script:AutoCloseTimer = $null }
         if ($animTimer) { try { $animTimer.Stop(); $animTimer.Dispose() } catch {} }
         if ($form) { try { $form.Dispose() } catch {} }
         foreach ($f in $mewFrames) { if ($f) { try { $f.Dispose() } catch {} } }
@@ -702,8 +715,8 @@ try {
     if ($SelfTest) {
         $st = Show-MewMewtwoWindow -SelfTestMode
         $vaultOk = Test-Path $vaultScript
-        Write-Output ("MewFrames={0} MewtwoFrames={1} ControlsOk={2} MewClicked={3} MewtwoClicked={4} Ticks={5} VaultScript={6}" -f $st.MewFrames, $st.MewtwoFrames, $st.ControlsOk, $st.MewClicked, $st.MewtwoClicked, $st.Ticks, $vaultOk)
-        if ($st.MewFrames -eq 6 -and $st.MewtwoFrames -eq 6 -and $st.ControlsOk -and $st.MewClicked -and $st.MewtwoClicked -and $vaultOk) {
+        Write-Output ("MewFrames={0} MewtwoFrames={1} ControlsOk={2} MewClicked={3} MewtwoClicked={4} Ticks={5} VaultScript={6} AutoCloseFired={7}" -f $st.MewFrames, $st.MewtwoFrames, $st.ControlsOk, $st.MewClicked, $st.MewtwoClicked, $st.Ticks, $vaultOk, $st.AutoCloseFired)
+        if ($st.MewFrames -eq 6 -and $st.MewtwoFrames -eq 6 -and $st.ControlsOk -and $st.MewClicked -and $st.MewtwoClicked -and $vaultOk -and $st.AutoCloseFired) {
             Write-Output '[SELF-TEST OK]'
             exit 0
         }
