@@ -8,14 +8,10 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
 $optDir = if ($PSScriptRoot) { $PSScriptRoot } else { 'C:\Users\Josep\.gemini\antigravity\scratch\optimizar-ram' }
-$vaultScript  = Join-Path $optDir 'RouterVault.ps1'
-$mewPngPath   = Join-Path $optDir 'mew-preview.png'
-$m2PngPath    = Join-Path $optDir 'mewtwo-preview.png'
-$icoPath      = Join-Path $optDir 'mew-mewtwo-router.ico'
-$apagonScript = Join-Path (Split-Path $optDir -Parent) 'modo-apagon\ModoApagon.ps1'
-if (-not (Test-Path $apagonScript)) {
-    $apagonScript = Join-Path $optDir 'modo-apagon\ModoApagon.ps1'
-}
+$vaultScript = Join-Path $optDir 'RouterVault.ps1'
+$mewPngPath  = Join-Path $optDir 'mew-preview.png'
+$m2PngPath   = Join-Path $optDir 'mewtwo-preview.png'
+$icoPath     = Join-Path $optDir 'mew-mewtwo-router.ico'
 
 # Unicode escapes (100% ASCII-safe in PowerShell 5.1)
 $cQOpen    = [char]0x00BF # inverted ?
@@ -27,9 +23,10 @@ $cOacute   = [char]0x00F3 # o acute
 $cUacute   = [char]0x00FA # u acute
 $cNtilde   = [char]0x00F1 # n tilde
 $cDot      = [char]0x00B7 # middle dot
+$cArrow    = [char]0x2192 # right arrow
 
 $createdNew = $false
-$mutex = New-Object System.Threading.Mutex($true, 'Local\ModoRouterLauncherV1', [ref]$createdNew)
+$mutex = New-Object System.Threading.Mutex($true, 'Local\ModoRouterLauncherV2', [ref]$createdNew)
 if (-not $createdNew) {
     if (-not $SelfTest) {
         try {
@@ -38,6 +35,48 @@ if (-not $createdNew) {
         } catch {}
     }
     exit 0
+}
+
+function Show-TopRightToast {
+    param([string]$Text, [int]$DurationMs = 7000)
+    $toast = New-Object System.Windows.Forms.Form
+    $toast.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::None
+    $toast.ShowInTaskbar = $false
+    $toast.TopMost = $true
+    $toast.StartPosition = [System.Windows.Forms.FormStartPosition]::Manual
+    $toast.Size = New-Object System.Drawing.Size(390, 68)
+    $toast.BackColor = [System.Drawing.Color]::FromArgb(15, 23, 42)
+    $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+    $toast.Location = New-Object System.Drawing.Point(($wa.Right - 406), ($wa.Top + 16))
+
+    $bar = New-Object System.Windows.Forms.Panel
+    $bar.Dock = [System.Windows.Forms.DockStyle]::Left
+    $bar.Width = 6
+    $bar.BackColor = [System.Drawing.Color]::FromArgb(16, 185, 129)
+    $toast.Controls.Add($bar)
+
+    $lbl = New-Object System.Windows.Forms.Label
+    $lbl.Text = $Text
+    $lbl.Location = New-Object System.Drawing.Point(16, 10)
+    $lbl.Size = New-Object System.Drawing.Size(362, 48)
+    $lbl.ForeColor = [System.Drawing.Color]::White
+    $lbl.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 9.2)
+    $lbl.TextAlign = [System.Drawing.ContentAlignment]::MiddleLeft
+    $toast.Controls.Add($lbl)
+
+    $t = New-Object System.Windows.Forms.Timer
+    $t.Interval = $DurationMs
+    $t.Add_Tick({ $t.Stop(); $toast.Close() })
+    $toast.Add_Shown({ $t.Start() })
+    $toast.Add_Click({ $t.Stop(); $toast.Close() })
+    $lbl.Add_Click({ $t.Stop(); $toast.Close() })
+    try {
+        [void]$toast.ShowDialog()
+    } finally {
+        $t.Stop()
+        $t.Dispose()
+        $toast.Dispose()
+    }
 }
 
 function New-PsychicFrame {
@@ -155,7 +194,53 @@ function Load-PsychicFrames {
     return $arr
 }
 
-function Show-MewMewtwoSelector {
+function Invoke-RouterModeSelection {
+    param([string]$ChosenMode)
+    # A. Local Windows download limiter (no admin required)
+    $dlMsg = ''
+    if ($ChosenMode -eq 'UltraLigero') {
+        $null = & netsh.exe wlan set profileparameter name="Friday" cost=Fixed 2>$null
+        $dlMsg = "Descargas autom${cAacute}ticas en Windows limitadas (Friday = uso medido)."
+    } else {
+        $null = & netsh.exe wlan set profileparameter name="Friday" cost=Unrestricted 2>$null
+        $dlMsg = "Descargas en Windows restauradas (Friday = sin l${cIacute}mite)."
+    }
+
+    # B. Mint one-time cryptographic ticket tied to human click and router MAC
+    $ticketId = ''
+    try {
+        $ticketId = (& $vaultScript -Action MintTicket -Mode $ChosenMode -InteractiveUiProof | Select-Object -Last 1).Trim()
+    } catch {
+        return [PSCustomObject]@{ Ok = $false; Error = $_.Exception.Message; DlMsg = $dlMsg }
+    }
+    if ($ticketId -notmatch '^[A-F0-9]{32}$') {
+        return [PSCustomObject]@{ Ok = $false; Error = "Ticket rechazado: $ticketId"; DlMsg = $dlMsg }
+    }
+
+    # C. Build clean prompt (zero credentials inside prompt)
+    $triggerPrompt = "/modo-router $ChosenMode [Ticket:$ticketId]"
+    $sentDirect = $false
+    if ($env:ANTIGRAVITY_LS_ADDRESS -and $env:ANTIGRAVITY_AGENTAPI_EXE -and (Test-Path $env:ANTIGRAVITY_AGENTAPI_EXE)) {
+        try {
+            $null = & $env:ANTIGRAVITY_AGENTAPI_EXE agentapi new-conversation --model="Gemini Helium (Low)" --title="Modo Router: $ChosenMode" $triggerPrompt
+            if ($LASTEXITCODE -eq 0) { $sentDirect = $true }
+        } catch {}
+    }
+    if (-not $sentDirect) {
+        try { Set-Clipboard -Value $triggerPrompt } catch {}
+    }
+
+    return [PSCustomObject]@{
+        Ok = $true
+        Mode = $ChosenMode
+        TicketId = $ticketId
+        TriggerPrompt = $triggerPrompt
+        SentDirect = $sentDirect
+        DlMsg = $dlMsg
+    }
+}
+
+function Show-MewMewtwoWindow {
     param([switch]$SelfTestMode)
 
     [System.Windows.Forms.Application]::EnableVisualStyles()
@@ -182,6 +267,10 @@ function Show-MewMewtwoSelector {
     $animTimer = $null
     $testTimer = $null
 
+    $script:ReadyMode = $false
+    $script:CurrentTrigger = ''
+    $script:ShowToastAfterClose = $false
+
     $script:SelfTestStats = [PSCustomObject]@{
         MewFrames = 0
         MewtwoFrames = 0
@@ -198,7 +287,7 @@ function Show-MewMewtwoSelector {
         $script:SelfTestStats.MewtwoFrames = $m2Frames.Count
 
         $form = New-Object System.Windows.Forms.Form
-        $form.Text = "Modo Router ${cDot} Mew & Mewtwo"
+        $form.Text = "Modo Router v2 ${cDot} Mew & Mewtwo"
         $form.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::FixedDialog
         $form.MaximizeBox = $false
         $form.MinimizeBox = $false
@@ -252,65 +341,186 @@ function Show-MewMewtwoSelector {
         $lblBubble.ForeColor = [System.Drawing.Color]::FromArgb(88, 28, 135)
         $pnlBubble.Controls.Add($lblBubble)
 
-        $script:SelectedMode = $null
+        # Selection panel controls
+        $pnlSelect = New-Object System.Windows.Forms.Panel
+        $pnlSelect.Location = New-Object System.Drawing.Point(0, 120)
+        $pnlSelect.Size = New-Object System.Drawing.Size(556, 170)
+        $form.Controls.Add($pnlSelect)
 
         $btnUltra = New-Object System.Windows.Forms.Button
         $btnUltra.Text = "1. Ultra Ligero ${cDot} Apag${cOacute}n (25% TX ${cDot} Sin Wi-Fi 6 + L${cIacute}mite Descargas)"
-        $btnUltra.Location = New-Object System.Drawing.Point(24, 128)
+        $btnUltra.Location = New-Object System.Drawing.Point(24, 8)
         $btnUltra.Size = New-Object System.Drawing.Size(508, 44)
         $btnUltra.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
         $btnUltra.FlatAppearance.BorderSize = 0
         $btnUltra.BackColor = [System.Drawing.Color]::FromArgb(219, 39, 119)
         $btnUltra.ForeColor = [System.Drawing.Color]::White
         $btnUltra.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 9.5)
-        $btnUltra.Add_MouseEnter({ $lblBubble.Text = $msgUltra })
-        $btnUltra.Add_MouseLeave({ $lblBubble.Text = $msgDefault })
-        $btnUltra.Add_Click({
-            $script:SelectedMode = 'UltraLigero'
-            $form.DialogResult = [System.Windows.Forms.DialogResult]::OK
-            $form.Close()
-        })
-        $form.Controls.Add($btnUltra)
+        $btnUltra.Add_MouseEnter({ if (-not $script:ReadyMode) { $lblBubble.Text = $msgUltra } })
+        $btnUltra.Add_MouseLeave({ if (-not $script:ReadyMode) { $lblBubble.Text = $msgDefault } })
+        $pnlSelect.Controls.Add($btnUltra)
 
         $btnMedio = New-Object System.Windows.Forms.Button
         $btnMedio.Text = "2. Modo Medio ${cDot} Wi-Fi 6 Ahorro (50% TX ${cDot} Vuelve el '6' al m${cOacute}vil)"
-        $btnMedio.Location = New-Object System.Drawing.Point(24, 182)
+        $btnMedio.Location = New-Object System.Drawing.Point(24, 62)
         $btnMedio.Size = New-Object System.Drawing.Size(508, 44)
         $btnMedio.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
         $btnMedio.FlatAppearance.BorderSize = 0
         $btnMedio.BackColor = [System.Drawing.Color]::FromArgb(14, 116, 144)
         $btnMedio.ForeColor = [System.Drawing.Color]::White
         $btnMedio.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 9.5)
-        $btnMedio.Add_MouseEnter({ $lblBubble.Text = $msgMedio })
-        $btnMedio.Add_MouseLeave({ $lblBubble.Text = $msgDefault })
-        $btnMedio.Add_Click({
-            $script:SelectedMode = 'Medio'
-            $form.DialogResult = [System.Windows.Forms.DialogResult]::OK
-            $form.Close()
-        })
-        $form.Controls.Add($btnMedio)
+        $btnMedio.Add_MouseEnter({ if (-not $script:ReadyMode) { $lblBubble.Text = $msgMedio } })
+        $btnMedio.Add_MouseLeave({ if (-not $script:ReadyMode) { $lblBubble.Text = $msgDefault } })
+        $pnlSelect.Controls.Add($btnMedio)
 
         $btnFast = New-Object System.Windows.Forms.Button
         $btnFast.Text = "3. Ultra R${cAacute}pido ${cDot} Fibra Total (5 GHz 160 MHz + 100% TX + MU-MIMO)"
-        $btnFast.Location = New-Object System.Drawing.Point(24, 236)
+        $btnFast.Location = New-Object System.Drawing.Point(24, 116)
         $btnFast.Size = New-Object System.Drawing.Size(508, 44)
         $btnFast.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
         $btnFast.FlatAppearance.BorderSize = 0
         $btnFast.BackColor = [System.Drawing.Color]::FromArgb(109, 40, 217)
         $btnFast.ForeColor = [System.Drawing.Color]::White
         $btnFast.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 9.5)
-        $btnFast.Add_MouseEnter({ $lblBubble.Text = $msgFast })
-        $btnFast.Add_MouseLeave({ $lblBubble.Text = $msgDefault })
-        $btnFast.Add_Click({
-            $script:SelectedMode = 'UltraRapido'
-            $form.DialogResult = [System.Windows.Forms.DialogResult]::OK
+        $btnFast.Add_MouseEnter({ if (-not $script:ReadyMode) { $lblBubble.Text = $msgFast } })
+        $btnFast.Add_MouseLeave({ if (-not $script:ReadyMode) { $lblBubble.Text = $msgDefault } })
+        $pnlSelect.Controls.Add($btnFast)
+
+        # Confirmation panel (shown in-place after selecting a mode)
+        $pnlDone = New-Object System.Windows.Forms.Panel
+        $pnlDone.Location = New-Object System.Drawing.Point(0, 120)
+        $pnlDone.Size = New-Object System.Drawing.Size(556, 170)
+        $pnlDone.Visible = $false
+        $form.Controls.Add($pnlDone)
+
+        $lblDoneStatus = New-Object System.Windows.Forms.Label
+        $lblDoneStatus.Text = ''
+        $lblDoneStatus.Location = New-Object System.Drawing.Point(24, 6)
+        $lblDoneStatus.Size = New-Object System.Drawing.Size(508, 22)
+        $lblDoneStatus.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 9.0)
+        $lblDoneStatus.ForeColor = [System.Drawing.Color]::FromArgb(22, 101, 52)
+        $pnlDone.Controls.Add($lblDoneStatus)
+
+        $txtTrigger = New-Object System.Windows.Forms.TextBox
+        $txtTrigger.Location = New-Object System.Drawing.Point(24, 32)
+        $txtTrigger.Size = New-Object System.Drawing.Size(420, 28)
+        $txtTrigger.ReadOnly = $true
+        $txtTrigger.BackColor = [System.Drawing.Color]::FromArgb(241, 245, 249)
+        $txtTrigger.Font = New-Object System.Drawing.Font('Consolas', 8.8)
+        $pnlDone.Controls.Add($txtTrigger)
+
+        $btnCopyAgain = New-Object System.Windows.Forms.Button
+        $btnCopyAgain.Text = 'Copiar'
+        $btnCopyAgain.Location = New-Object System.Drawing.Point(450, 31)
+        $btnCopyAgain.Size = New-Object System.Drawing.Size(82, 27)
+        $btnCopyAgain.Add_Click({
+            if ($script:CurrentTrigger) {
+                try { Set-Clipboard -Value $script:CurrentTrigger } catch {}
+                $btnCopyAgain.Text = 'Copiado'
+            }
+        })
+        $pnlDone.Controls.Add($btnCopyAgain)
+
+        $btnFocusAg = New-Object System.Windows.Forms.Button
+        $btnFocusAg.Text = "Enfocar Antigravity para pegar (Ctrl+V y Enter)"
+        $btnFocusAg.Location = New-Object System.Drawing.Point(24, 68)
+        $btnFocusAg.Size = New-Object System.Drawing.Size(508, 44)
+        $btnFocusAg.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+        $btnFocusAg.FlatAppearance.BorderSize = 0
+        $btnFocusAg.BackColor = [System.Drawing.Color]::FromArgb(22, 128, 92)
+        $btnFocusAg.ForeColor = [System.Drawing.Color]::White
+        $btnFocusAg.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 9.5)
+        $btnFocusAg.Add_Click({
+            if ($script:CurrentTrigger) {
+                try { Set-Clipboard -Value $script:CurrentTrigger } catch {}
+            }
+            $wsLocal = New-Object -ComObject WScript.Shell
+            $agExe = "$env:LOCALAPPDATA\Programs\antigravity\Antigravity.exe"
+            if (Get-Process -Name 'Antigravity' -ErrorAction SilentlyContinue) {
+                [void]$wsLocal.AppActivate('Antigravity')
+            } elseif (Test-Path $agExe) {
+                Start-Process -FilePath $agExe
+            }
+            $script:ShowToastAfterClose = $true
             $form.Close()
         })
-        $form.Controls.Add($btnFast)
+        $pnlDone.Controls.Add($btnFocusAg)
 
+        $btnCopyPass = New-Object System.Windows.Forms.Button
+        $btnCopyPass.Text = 'Copiar clave router (10s)'
+        $btnCopyPass.Location = New-Object System.Drawing.Point(24, 122)
+        $btnCopyPass.Size = New-Object System.Drawing.Size(210, 34)
+        $btnCopyPass.FlatStyle = [System.Windows.Forms.FlatStyle]::Standard
+        $btnCopyPass.Add_Click({
+            try {
+                $r = & $vaultScript -Action CopyPassTemp10s -InteractiveUiProof
+                if ($r -match 'PASS_COPIED_10S') {
+                    $btnCopyPass.Text = 'Clave copiada (10s)'
+                    $lblBubble.Text = "Clave copiada por 10 s (se borrar${cAacute} sola del portapapeles). ${cExclOpen}Sin mostrarla a nadie!"
+                }
+            } catch {
+                $lblBubble.Text = "No se copi${cOacute} la clave ($($_.Exception.Message))."
+            }
+        })
+        $pnlDone.Controls.Add($btnCopyPass)
+
+        $btnBack = New-Object System.Windows.Forms.Button
+        $btnBack.Text = 'Elegir otro modo'
+        $btnBack.Location = New-Object System.Drawing.Point(372, 122)
+        $btnBack.Size = New-Object System.Drawing.Size(160, 34)
+        $btnBack.FlatStyle = [System.Windows.Forms.FlatStyle]::Standard
+        $btnBack.Add_Click({
+            $script:ReadyMode = $false
+            $pnlDone.Visible = $false
+            $pnlSelect.Visible = $true
+            $pnlBubble.BackColor = [System.Drawing.Color]::FromArgb(245, 243, 255)
+            $lblBubble.ForeColor = [System.Drawing.Color]::FromArgb(88, 28, 135)
+            $lblBubble.Text = $msgDefault
+            $btnCopyAgain.Text = 'Copiar'
+        })
+        $pnlDone.Controls.Add($btnBack)
+
+        $handleSelect = {
+            param([string]$ModeName)
+            $pnlSelect.Enabled = $false
+            $lblBubble.Text = "Ajustando red local en Windows y emitiendo ticket seguro para $ModeName..."
+            [System.Windows.Forms.Application]::DoEvents()
+            $resObj = Invoke-RouterModeSelection -ChosenMode $ModeName
+            $pnlSelect.Enabled = $true
+
+            if (-not $resObj.Ok) {
+                $pnlBubble.BackColor = [System.Drawing.Color]::FromArgb(254, 242, 242)
+                $lblBubble.ForeColor = [System.Drawing.Color]::FromArgb(153, 27, 27)
+                $lblBubble.Text = "Bloqueado por seguridad: $($resObj.Error)"
+                return
+            }
+
+            $script:ReadyMode = $true
+            $script:CurrentTrigger = $resObj.TriggerPrompt
+            $lblDoneStatus.Text = $resObj.DlMsg
+            $txtTrigger.Text = $resObj.TriggerPrompt
+            $pnlBubble.BackColor = [System.Drawing.Color]::FromArgb(240, 253, 244)
+            $lblBubble.ForeColor = [System.Drawing.Color]::FromArgb(22, 101, 52)
+            if ($resObj.SentDirect) {
+                $lblBubble.Text = "${cExclOpen}Enviado directo a Antigravity (Gemini Helium Low)! Ticket v${cAacute}lido por 3 min."
+                $btnFocusAg.Text = 'Abrir Antigravity para ver el progreso'
+            } else {
+                $lblBubble.Text = "${cExclOpen}Ticket listo! Ya copi${cEacute} el comando seguro. Pulsa el bot${cOacute}n verde, elige Helium y pega con Ctrl+V + Enter."
+                $btnFocusAg.Text = 'Enfocar Antigravity para pegar (Ctrl+V y Enter)'
+            }
+            $pnlSelect.Visible = $false
+            $pnlDone.Visible = $true
+            $btnFocusAg.Focus()
+        }
+
+        $btnUltra.Add_Click({ & $handleSelect 'UltraLigero' })
+        $btnMedio.Add_Click({ & $handleSelect 'Medio' })
+        $btnFast.Add_Click({ & $handleSelect 'UltraRapido' })
+
+        # Footer
         $btnPin = New-Object System.Windows.Forms.Button
         $btnPin.Text = 'Proteger con PIN (opcional)'
-        $btnPin.Location = New-Object System.Drawing.Point(24, 298)
+        $btnPin.Location = New-Object System.Drawing.Point(24, 304)
         $btnPin.Size = New-Object System.Drawing.Size(198, 34)
         $btnPin.FlatStyle = [System.Windows.Forms.FlatStyle]::Standard
         $btnPin.Add_Click({
@@ -345,16 +555,16 @@ function Show-MewMewtwoSelector {
         $lblSec = New-Object System.Windows.Forms.Label
         $lblSec.Text = "B${cOacute}veda cifrada ${cDot} Ticket 1 uso ${cDot} Helium"
         $lblSec.TextAlign = [System.Drawing.ContentAlignment]::MiddleCenter
-        $lblSec.Location = New-Object System.Drawing.Point(226, 304)
+        $lblSec.Location = New-Object System.Drawing.Point(226, 310)
         $lblSec.Size = New-Object System.Drawing.Size(188, 22)
         $lblSec.Font = New-Object System.Drawing.Font('Segoe UI Italic', 7.8)
         $lblSec.ForeColor = [System.Drawing.Color]::FromArgb(100, 116, 139)
         $form.Controls.Add($lblSec)
 
         $btnCancel = New-Object System.Windows.Forms.Button
-        $btnCancel.Text = 'Cancelar'
+        $btnCancel.Text = 'Cerrar'
         $btnCancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
-        $btnCancel.Location = New-Object System.Drawing.Point(418, 298)
+        $btnCancel.Location = New-Object System.Drawing.Point(418, 304)
         $btnCancel.Size = New-Object System.Drawing.Size(114, 34)
         $btnCancel.FlatStyle = [System.Windows.Forms.FlatStyle]::Standard
         $form.Controls.Add($btnCancel)
@@ -376,11 +586,11 @@ function Show-MewMewtwoSelector {
         })
 
         $clickMew = {
-            $lblBubble.Text = $msgMewHi
+            if (-not $script:ReadyMode) { $lblBubble.Text = $msgMewHi }
             $script:SelfTestStats.MewClicked = $true
         }
         $clickM2 = {
-            $lblBubble.Text = $msgM2Hi
+            if (-not $script:ReadyMode) { $lblBubble.Text = $msgM2Hi }
             $script:SelfTestStats.MewtwoClicked = $true
         }
         $picMew.Add_Click($clickMew)
@@ -388,7 +598,8 @@ function Show-MewMewtwoSelector {
 
         $script:SelfTestStats.ControlsOk = (
             ($null -ne $btnUltra) -and ($null -ne $btnMedio) -and ($null -ne $btnFast) -and
-            ($null -ne $btnPin) -and ($null -ne $lblBubble) -and ($null -ne $btnCancel)
+            ($null -ne $btnPin) -and ($null -ne $btnFocusAg) -and ($null -ne $btnCopyPass) -and
+            ($null -ne $txtTrigger) -and ($null -ne $lblBubble) -and ($null -ne $btnCancel)
         )
 
         if ($SelfTestMode) {
@@ -414,10 +625,9 @@ function Show-MewMewtwoSelector {
             if ($testTimer) { $testTimer.Start() }
         })
 
-        $res = $form.ShowDialog()
+        $null = $form.ShowDialog()
         if ($SelfTestMode) { return $script:SelfTestStats }
-        if ($res -ne [System.Windows.Forms.DialogResult]::OK) { return $null }
-        return $script:SelectedMode
+        return $script:ShowToastAfterClose
     } finally {
         if ($testTimer) { try { $testTimer.Stop(); $testTimer.Dispose() } catch {} }
         if ($animTimer) { try { $animTimer.Stop(); $animTimer.Dispose() } catch {} }
@@ -431,7 +641,7 @@ function Show-MewMewtwoSelector {
 
 try {
     if ($SelfTest) {
-        $st = Show-MewMewtwoSelector -SelfTestMode
+        $st = Show-MewMewtwoWindow -SelfTestMode
         $vaultOk = Test-Path $vaultScript
         Write-Output ("MewFrames={0} MewtwoFrames={1} ControlsOk={2} MewClicked={3} MewtwoClicked={4} Ticks={5} VaultScript={6}" -f $st.MewFrames, $st.MewtwoFrames, $st.ControlsOk, $st.MewClicked, $st.MewtwoClicked, $st.Ticks, $vaultOk)
         if ($st.MewFrames -eq 6 -and $st.MewtwoFrames -eq 6 -and $st.ControlsOk -and $st.MewClicked -and $st.MewtwoClicked -and $vaultOk) {
@@ -442,49 +652,9 @@ try {
         exit 1
     }
 
-    $chosenMode = Show-MewMewtwoSelector
-    if (-not $chosenMode) { exit 0 }
-
-    # A. Local Windows download limiter (no admin required)
-    $dlMsg = ''
-    if ($chosenMode -eq 'UltraLigero') {
-        $null = & netsh.exe wlan set profileparameter name="Friday" cost=Fixed 2>$null
-        $dlMsg = "Descargas autom${cAacute}ticas en Windows limitadas (Friday = uso medido)."
-    } else {
-        $null = & netsh.exe wlan set profileparameter name="Friday" cost=Unrestricted 2>$null
-        $dlMsg = "Descargas en Windows restauradas (Friday = sin l${cIacute}mite)."
-    }
-
-    # B. Mint one-time cryptographic ticket tied to human click and router MAC
-    $ticketId = (& $vaultScript -Action MintTicket -Mode $chosenMode -InteractiveUiProof | Select-Object -Last 1).Trim()
-    if ($ticketId -notmatch '^[A-F0-9]{32}$') {
-        $wsErr = New-Object -ComObject WScript.Shell
-        [void]$wsErr.Popup("Seguridad: no se pudo emitir el ticket ($ticketId).", 8, 'Modo Router - Bloqueado', 48)
-        exit 1
-    }
-
-    # C. Build clean prompt (zero credentials inside prompt)
-    $triggerPrompt = "/modo-router $chosenMode [Ticket:$ticketId]"
-    $sentDirect = $false
-    if ($env:ANTIGRAVITY_LS_ADDRESS -and $env:ANTIGRAVITY_AGENTAPI_EXE -and (Test-Path $env:ANTIGRAVITY_AGENTAPI_EXE)) {
-        try {
-            $null = & $env:ANTIGRAVITY_AGENTAPI_EXE agentapi new-conversation --model="Gemini Helium (Low)" --title="Modo Router: $chosenMode" $triggerPrompt
-            if ($LASTEXITCODE -eq 0) { $sentDirect = $true }
-        } catch {}
-    }
-
-    $ws = New-Object -ComObject WScript.Shell
-    if ($sentDirect) {
-        [void]$ws.Popup("${dlMsg}`n`nTrigger enviado a Antigravity (Gemini Helium Low) para aplicar $chosenMode.`nTicket de un solo uso v${cAacute}lido 3 min (sin clave expuesta).", 6, 'Modo Router', 64)
-    } else {
-        Set-Clipboard -Value $triggerPrompt
-        $agExe = "$env:LOCALAPPDATA\Programs\antigravity\Antigravity.exe"
-        if (Get-Process -Name 'Antigravity' -ErrorAction SilentlyContinue) {
-            [void]$ws.AppActivate('Antigravity')
-        } elseif (Test-Path $agExe) {
-            Start-Process -FilePath $agExe
-        }
-        [void]$ws.Popup("${dlMsg}`n`nComando copiado al portapapeles (expira en 3 min, sin tu clave):`n$triggerPrompt`n`nP${cEacute}galo en Antigravity (Ctrl+V y Enter) para ejecutarlo con Gemini Helium (Low).", 8, "Modo Router ${cDot} $chosenMode", 64)
+    $showToast = Show-MewMewtwoWindow
+    if ($showToast) {
+        Show-TopRightToast -Text "Comando en portapapeles ${cArrow} Pulsa Ctrl+V y Enter en el chat de Antigravity." -DurationMs 7000
     }
 } finally {
     if ($mutex) {
