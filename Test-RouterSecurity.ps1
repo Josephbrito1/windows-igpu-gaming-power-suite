@@ -27,7 +27,9 @@ function Report-Test {
 $scanPaths = @(
     $optDir,
     'C:\Users\Josep\.gemini\antigravity\scratch\modo-apagon',
-    'C:\Users\Josep\.gemini\config\skills\modo-router'
+    'C:\Users\Josep\.gemini\config\skills\modo-router',
+    'C:\Users\Josep\.gemini\config\sidecars\modo-router-trigger',
+    (Join-Path $optDir 'sidecars\modo-router-trigger')
 )
 $secretPattern = if ($env:ROUTER_AUDIT_PATTERN) { $env:ROUTER_AUDIT_PATTERN } else { '' }
 $badFiles = @()

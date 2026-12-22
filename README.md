@@ -15,7 +15,7 @@ Incluye tres lanzadores visuales con sprites pixel art (**Oshawott**, **Piplup**
 | **Modo Juego `v9` VRAM-Safe** | Oshawott animado | Aplica perfiles XML seguros para VRAM, limpia RAM/DNS/CEF, desactiva overlays y lanza Steam sin GPU CEF junto con `fh4-guardian.exe`. | `~4 MB` (solo jugando) |
 | **Modo Trabajo** | Piplup animado | Cierra residuos de juego, restaura el plan `Balanced` en AC, abre utilidades laborales y Brave Work sin duplicar pestañas. | `0 MB` (se cierra en 4 s) |
 | **Modo Apagón `v2`** | Snorlax | Plan de energía DC personalizado + `EcoQoS` + vigilante nativo C# `WM_POWERBROADCAST` con Guardián Eco-Pasivo (`120 s`, solo en batería, `Window-Safe`). | `~0.5–2 MB` |
-| **Modo Router** | Mew & Mewtwo animados | Selector de 3 perfiles para router `Nokia G-0126G-A` (`UltraLigero`, `Medio`, `UltraRapido`), bóveda cifrada DPAPI+AES+HMAC, tickets de un solo uso y skill `/modo-router` en `Gemini Helium (Low)`. | `0 MB` (tras elegir) |
+| **Modo Router `v3`** | Mew & Mewtwo animados | Selector de 3 perfiles para router `Nokia G-0126G-A` (`UltraLigero`, `Medio`, `UltraRapido`), bóveda cifrada DPAPI+AES+HMAC, tickets de un solo uso, sidecar auto-chat (`modo-router-trigger`) y skill `/modo-router` en **`flash_lite`**. | `0 MB` (launcher) / `~2 MB` (trigger opcional) |
 | **Medidor de Contexto** | — | Lee el uso de tokens de `transcript.jsonl` (`Ver-Contexto.ps1`, `-NoGui` opcional). | `0 MB` |
 
 ---
@@ -89,9 +89,9 @@ Carpeta versionada: `modo-apagon/` (espejo limpio sin logs ni `state.json`).
 
 ---
 
-## 3B. Modo Router (Mew & Mewtwo animados + Bóveda Cifrada)
+## 3B. Modo Router `v3` (Mew & Mewtwo animados + Auto-Chat `flash_lite` + Bóveda Cifrada)
 
-Permite alternar entre **3 perfiles** del router `Nokia G-0126G-A` (`http://192.168.0.1`) mediante un lanzador visual con **Mew y Mewtwo animados** (`modo-router.ps1` + `Abrir-ModoRouter.vbs`) y la skill global `/modo-router` ejecutada con el modelo ligero **`Gemini Helium (Low)`**:
+Permite alternar entre **3 perfiles** del router `Nokia G-0126G-A` (`http://192.168.0.1`) mediante un lanzador visual con **Mew y Mewtwo animados** (`modo-router.ps1` + `Abrir-ModoRouter.vbs`), el sidecar oficial **`modo-router-trigger`** (espejo en `sidecars/modo-router-trigger/`) que abre automáticamente un **nuevo chat en Antigravity con el modelo más ligero (`flash_lite`)** sin credenciales en cola (`FileSystemWatcher`, `~2 MB` RAM), y la skill global `/modo-router`:
 
 | Perfil | 5 GHz | 2.4 GHz | Icono `6` (Wi-Fi 6) | Descargas Windows | Consumo estimado |
 | :--- | :---: | :---: | :---: | :---: | :---: |

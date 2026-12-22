@@ -26,7 +26,7 @@ $cDot      = [char]0x00B7 # middle dot
 $cArrow    = [char]0x2192 # right arrow
 
 $createdNew = $false
-$mutex = New-Object System.Threading.Mutex($true, 'Local\ModoRouterLauncherV2', [ref]$createdNew)
+$mutex = New-Object System.Threading.Mutex($true, 'Local\ModoRouterLauncherV3', [ref]$createdNew)
 if (-not $createdNew) {
     if (-not $SelfTest) {
         try {
@@ -217,14 +217,51 @@ function Invoke-RouterModeSelection {
         return [PSCustomObject]@{ Ok = $false; Error = "Ticket rechazado: $ticketId"; DlMsg = $dlMsg }
     }
 
-    # C. Build clean prompt (zero credentials inside prompt)
+    # C. Build clean prompt (zero credentials inside prompt) and dispatch via lightest model (flash_lite)
     $triggerPrompt = "/modo-router $ChosenMode [Ticket:$ticketId]"
     $sentDirect = $false
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     if ($env:ANTIGRAVITY_LS_ADDRESS -and $env:ANTIGRAVITY_AGENTAPI_EXE -and (Test-Path $env:ANTIGRAVITY_AGENTAPI_EXE)) {
         try {
-            $null = & $env:ANTIGRAVITY_AGENTAPI_EXE agentapi new-conversation --model="Gemini Helium (Low)" --title="Modo Router: $ChosenMode" $triggerPrompt
+            $null = & $env:ANTIGRAVITY_AGENTAPI_EXE agentapi new-conversation --model=flash_lite "--title=Modo Router: $ChosenMode" $triggerPrompt
             if ($LASTEXITCODE -eq 0) { $sentDirect = $true }
         } catch {}
+    } else {
+        $agExe = "$env:LOCALAPPDATA\Programs\antigravity\Antigravity.exe"
+        if (-not (Get-Process -Name 'Antigravity' -ErrorAction SilentlyContinue) -and (Test-Path $agExe)) {
+            try { Start-Process -FilePath $agExe } catch {}
+        }
+        $vaultDir = Join-Path $env:LOCALAPPDATA 'ModoRouterVault'
+        if (Test-Path $vaultDir) {
+            $reqTmp = Join-Path $vaultDir 'dispatch-request.tmp'
+            $reqFile = Join-Path $vaultDir 'dispatch-request.json'
+            $ackFile = Join-Path $vaultDir 'dispatch-ack.json'
+            try {
+                if (Test-Path $ackFile) { Remove-Item -Path $ackFile -Force -ErrorAction SilentlyContinue }
+                $reqJson = [PSCustomObject]@{
+                    ticketId = $ticketId
+                    mode = $ChosenMode
+                    createdUtcTicks = [DateTime]::UtcNow.Ticks
+                } | ConvertTo-Json -Compress
+                [System.IO.File]::WriteAllText($reqTmp, $reqJson, $utf8NoBom)
+                Move-Item -Path $reqTmp -Destination $reqFile -Force
+                for ($i = 0; $i -lt 20; $i++) {
+                    Start-Sleep -Milliseconds 140
+                    [System.Windows.Forms.Application]::DoEvents()
+                    if (Test-Path $ackFile) {
+                        $ack = [System.IO.File]::ReadAllText($ackFile, $utf8NoBom) | ConvertFrom-Json
+                        if ($ack -and [string]$ack.ticketId -eq $ticketId -and [bool]$ack.ok) {
+                            $sentDirect = $true
+                        }
+                        Remove-Item -Path $ackFile -Force -ErrorAction SilentlyContinue
+                        break
+                    }
+                }
+                if (-not $sentDirect -and (Test-Path $reqFile)) {
+                    Remove-Item -Path $reqFile -Force -ErrorAction SilentlyContinue
+                }
+            } catch {}
+        }
     }
     if (-not $sentDirect) {
         try { Set-Clipboard -Value $triggerPrompt } catch {}
@@ -266,6 +303,7 @@ function Show-MewMewtwoWindow {
     $form      = $null
     $animTimer = $null
     $testTimer = $null
+    $autoCloseTimer = $null
 
     $script:ReadyMode = $false
     $script:CurrentTrigger = ''
@@ -287,7 +325,7 @@ function Show-MewMewtwoWindow {
         $script:SelfTestStats.MewtwoFrames = $m2Frames.Count
 
         $form = New-Object System.Windows.Forms.Form
-        $form.Text = "Modo Router v2 ${cDot} Mew & Mewtwo"
+        $form.Text = "Modo Router v3 ${cDot} Mew & Mewtwo"
         $form.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::FixedDialog
         $form.MaximizeBox = $false
         $form.MinimizeBox = $false
@@ -452,6 +490,7 @@ function Show-MewMewtwoWindow {
         $btnCopyPass.Size = New-Object System.Drawing.Size(210, 34)
         $btnCopyPass.FlatStyle = [System.Windows.Forms.FlatStyle]::Standard
         $btnCopyPass.Add_Click({
+            if ($autoCloseTimer) { try { $autoCloseTimer.Stop() } catch {} }
             try {
                 $r = & $vaultScript -Action CopyPassTemp10s -InteractiveUiProof
                 if ($r -match 'PASS_COPIED_10S') {
@@ -470,6 +509,7 @@ function Show-MewMewtwoWindow {
         $btnBack.Size = New-Object System.Drawing.Size(160, 34)
         $btnBack.FlatStyle = [System.Windows.Forms.FlatStyle]::Standard
         $btnBack.Add_Click({
+            if ($autoCloseTimer) { try { $autoCloseTimer.Stop() } catch {} }
             $script:ReadyMode = $false
             $pnlDone.Visible = $false
             $pnlSelect.Visible = $true
@@ -502,10 +542,28 @@ function Show-MewMewtwoWindow {
             $pnlBubble.BackColor = [System.Drawing.Color]::FromArgb(240, 253, 244)
             $lblBubble.ForeColor = [System.Drawing.Color]::FromArgb(22, 101, 52)
             if ($resObj.SentDirect) {
-                $lblBubble.Text = "${cExclOpen}Enviado directo a Antigravity (Gemini Helium Low)! Ticket v${cAacute}lido por 3 min."
-                $btnFocusAg.Text = 'Abrir Antigravity para ver el progreso'
+                $lblBubble.Text = "${cExclOpen}Nuevo chat ligero (flash_lite) abierto autom${cAacute}ticamente en Antigravity ejecutando Modo $ModeName!"
+                $btnFocusAg.Text = "${cExclOpen}Chat ligero abierto! (cerrando en 3 s...)"
+                $wsFocus = New-Object -ComObject WScript.Shell
+                if (Get-Process -Name 'Antigravity' -ErrorAction SilentlyContinue) {
+                    [void]$wsFocus.AppActivate('Antigravity')
+                }
+                if (-not $autoCloseTimer) {
+                    $autoCloseTimer = New-Object System.Windows.Forms.Timer
+                    $autoCloseTimer.Interval = 3200
+                    $autoCloseTimer.Add_Tick({
+                        $autoCloseTimer.Stop()
+                        $wsClose = New-Object -ComObject WScript.Shell
+                        if (Get-Process -Name 'Antigravity' -ErrorAction SilentlyContinue) {
+                            [void]$wsClose.AppActivate('Antigravity')
+                        }
+                        $form.Close()
+                    })
+                }
+                $autoCloseTimer.Stop()
+                $autoCloseTimer.Start()
             } else {
-                $lblBubble.Text = "${cExclOpen}Ticket listo! Ya copi${cEacute} el comando seguro. Pulsa el bot${cOacute}n verde, elige Helium y pega con Ctrl+V + Enter."
+                $lblBubble.Text = "Activa una vez 'Modo Router Auto-Chat Trigger' en Antigravity para abrir chats solos. Por ahora ya copi${cEacute} el comando: pulsa el bot${cOacute}n verde (Ctrl+V)."
                 $btnFocusAg.Text = 'Enfocar Antigravity para pegar (Ctrl+V y Enter)'
             }
             $pnlSelect.Visible = $false
@@ -553,7 +611,7 @@ function Show-MewMewtwoWindow {
         }
 
         $lblSec = New-Object System.Windows.Forms.Label
-        $lblSec.Text = "B${cOacute}veda cifrada ${cDot} Ticket 1 uso ${cDot} Helium"
+        $lblSec.Text = "B${cOacute}veda cifrada ${cDot} Auto-Chat flash_lite"
         $lblSec.TextAlign = [System.Drawing.ContentAlignment]::MiddleCenter
         $lblSec.Location = New-Object System.Drawing.Point(226, 310)
         $lblSec.Size = New-Object System.Drawing.Size(188, 22)
@@ -630,6 +688,7 @@ function Show-MewMewtwoWindow {
         return $script:ShowToastAfterClose
     } finally {
         if ($testTimer) { try { $testTimer.Stop(); $testTimer.Dispose() } catch {} }
+        if ($autoCloseTimer) { try { $autoCloseTimer.Stop(); $autoCloseTimer.Dispose() } catch {} }
         if ($animTimer) { try { $animTimer.Stop(); $animTimer.Dispose() } catch {} }
         if ($form) { try { $form.Dispose() } catch {} }
         foreach ($f in $mewFrames) { if ($f) { try { $f.Dispose() } catch {} } }

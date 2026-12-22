@@ -1,0 +1,23 @@
+{
+  "command": "powershell.exe",
+  "args": [
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "C:\\Users\\Josep\\.gemini\\config\\sidecars\\modo-router-trigger\\watch-trigger.ps1"
+  ],
+  "restart_policy": "always",
+  "display_name": "Modo Router Auto-Chat Trigger",
+  "description": "Abre automaticamente un nuevo chat en Antigravity con el modelo mas ligero (flash_lite) al activar cualquiera de las 3 acciones en Modo Router (Mew y Mewtwo).",
+  "agent_permissions": {
+    "workspace_uris": [
+      "file:///C:/Users/Josep/.gemini/antigravity/scratch/optimizar-ram"
+    ],
+    "access_grants": [
+      "command(powershell.exe)",
+      "read_url(192.168.0.1)",
+      "execute_url(192.168.0.1)"
+    ]
+  }
+}

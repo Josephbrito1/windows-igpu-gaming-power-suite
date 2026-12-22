@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO — Optimización Laptop & Router (Joseph)
 
-Última actualización: `2026-12-18`
+Última actualización: `2026-12-21`
 
 ## 1. Usuario y Hardware
 - **Nombre:** Joseph (carpeta física de Windows: `C:\Users\Josep`, **no** renombrar rutas).
@@ -12,11 +12,13 @@
 ## 2. Router (`Nokia G-0126G-A` + Mini UPS 10,000 mAh) y Modo Router (Mew & Mewtwo)
 - Panel `http://192.168.0.1` en modo actual **`UltraLigero`**: banda `5 GHz` (160 MHz) desactivada, `2.4 GHz` SSID `Friday` activo al **`25%` TX** en modo **`802.11g/n`** (`MU-MIMO OFF`, `WPS OFF`, quita el `6` de Wi-Fi 6 en móviles), `LEDs OFF` y `UPnP/DLNA OFF`.
 - Consumo reducido de ~`7.8 W` → ~`5.2 W` → **~`4.8–5.0 W`** (~6.3–6.6 h de autonomía en Mini UPS nuevo; ~8.0–8.5 h si se apaga `2.4 GHz` usando Ethernet `100 Mbps`).
-- **Lanzador visual `Modo Router` (Mew & Mewtwo animados):** `modo-router.ps1` + `Abrir-ModoRouter.vbs` + acceso directo `C:\Users\Josep\OneDrive\Desktop\Modo Router.lnk` (`mew-mewtwo-router.ico`).
+- **Lanzador visual `Modo Router v3` (Mew & Mewtwo animados + Auto-Chat ligero):** `modo-router.ps1` + `Abrir-ModoRouter.vbs` + acceso directo `C:\Users\Josep\OneDrive\Desktop\Modo Router.lnk` (`mew-mewtwo-router.ico`).
+  - **Auto-Chat oficial (`modo-router-trigger`):** sidecar `"command"` de Antigravity (`C:\Users\Josep\.gemini\config\sidecars\modo-router-trigger\sidecar.json` + `watch-trigger.ps1`, espejo en `sidecars\modo-router-trigger\`) que vigila `dispatch-request.json` sin credenciales (`FileSystemWatcher`, `~2 MB` RAM, validación estricta regex + ventana `60 s`) y abre automáticamente un **nuevo chat en el modelo más ligero (`flash_lite`)** con `/modo-router <Modo> [Ticket:<HEX32>]` y cierra la ventana sola en `3 s` (con respaldo `Ctrl+V` si el trigger aún no está habilitado).
   - **1. `UltraLigero` (Mew):** `5 GHz OFF`, `2.4 GHz 25% TX`, `802.11g/n` (`MU-MIMO OFF`) + red `Friday` en uso medido (`cost=Fixed`) para frenar descargas automáticas de fondo en Windows.
   - **2. `Medio` (Equilibrio):** `5 GHz OFF`, `2.4 GHz 50% TX`, `802.11b/g/n/ax` (reactiva el **`6`** de Wi-Fi 6 en móviles, `MU-MIMO OFF`) + `cost=Unrestricted`.
   - **3. `UltraRapido` (Mewtwo):** `2.4 GHz` + `5 GHz` (`160 MHz` Wi-Fi 6) al **`100%` TX** con `MU-MIMO ON` + `cost=Unrestricted`.
-- **Skill global `/modo-router`** (`C:\Users\Josep\.gemini\config\skills\modo-router\SKILL.md`, espejo en `skills\modo-router\SKILL.md`): delega al navegador con **`Gemini Helium (Low)`**.
+- **Skill global `/modo-router`** (`C:\Users\Josep\.gemini\config\skills\modo-router\SKILL.md`, espejo en `skills\modo-router\SKILL.md`): delega al navegador con **`Model: "flash_lite"`** y navega el SPA `web_whw` por menú lateral/hash (sin `reload`/`goto` completo para no borrar `sessionStorage`).
+- **Estado actual del router (`2026-12-21`):** sigue en **`UltraLigero`** (`25%` TX, `802.11g/n`, `5 GHz OFF`) a la espera de iniciar sesión en el panel Browser integrado de Antigravity (`#/login`) para aplicar `Modo Medio` (`cost=Unrestricted` ya restaurado en Windows).
 - **Bóveda cifrada `RouterVault.ps1` (cero contraseñas en texto plano ni en Git):**
   - Ubicación aislada `%LOCALAPPDATA%\ModoRouterVault` con ACL NTFS exclusiva del usuario y `SYSTEM`.
   - Cifrado `AES-256-CBC` + `DPAPI CurrentUser` + entropía aleatoria de `256 bits` + `HMAC-SHA256` (+ PIN opcional `PBKDF2-HMAC-SHA256` `210,000` iteraciones).
