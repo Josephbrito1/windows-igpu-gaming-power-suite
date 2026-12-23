@@ -1,6 +1,6 @@
 # ESTADO DEL PROYECTO — Optimización Laptop & Router (Joseph)
 
-Última actualización: `2026-12-22`
+Última actualización: `2026-12-23`
 
 ## 1. Usuario y Hardware
 - **Nombre:** Joseph (carpeta física de Windows: `C:\Users\Josep`, **no** renombrar rutas).
@@ -42,11 +42,13 @@
 - Acceso directo escritorio: `C:\Users\Josep\OneDrive\Desktop\Modo Apagón.lnk`.
 - Validado en uso real el `2026-12-18` durante **6h 24m**.
 
-## 4. Modo Trabajo (Piplup pixel art)
+## 4. Modo Trabajo `v3` (Piplup pixel art)
 - Scripts: `C:\Users\Josep\.gemini\antigravity\scratch\optimizar-ram\modo-trabajo.ps1` + `Abrir-ModoTrabajo.vbs`.
 - Acceso directo: `C:\Users\Josep\OneDrive\Desktop\Modo Trabajo.lnk`.
-- Abre `PowerToys`, `NetBird`, `ODB-Client.exe` (sin consola visible), `LogCounter` y `Brave Work (Profile 4)` sin duplicar pestañas; URLs laborales externalizadas en `work-urls.local.json` (excluido de Git; plantilla en `work-urls.example.json`).
-- Saluda a **Joseph** con Piplup animado y se cierra solo en 4 s (`0 MB` en segundo plano).
+- Aísla el perfil **`Brave Work (Profile 4)`** por línea de comandos (no se bloquea si Brave Personal está abierto) y abre las **5 pestañas laborales** configuradas únicamente en `work-urls.local.json` (excluido de Git; plantilla en `work-urls.example.json`), sin duplicar si `Profile 4` ya está abierto.
+- **Inicio de sesión seguro:** activa `credentials_enable_service` y `credentials_enable_autosignin` en `Profile 4\Preferences` (con respaldo previo en `backup-v2\brave-profile4-preferences.bak`) y usa `UIAutomationClient` para enviar login **solo si detecta un campo de contraseña visible** (nunca envía `Enter` a ciegas ni lee contraseñas).
+- **Notas fijadas:** abre el `Notepad` clásico (`C:\Windows\System32\notepad.exe`, reutilizando ventana abierta) y lo fija con **PowerToys Always On Top** (`Win+Ctrl+T`) verificando `WS_EX_TOPMOST` primero para nunca desanclarlo (con respaldo Win32 `HWND_TOPMOST`).
+- Cierra `universal-game-guardian` y `fh4-guardian`, abre `PowerToys` + `PowerToys.AlwaysOnTop`, `NetBird`, `ODB-Client.exe` (sin consola) y `LogCounter`; saluda a **Joseph** con Piplup animado y se cierra solo en 4 s (`0 MB` en segundo plano). Incluye `-SelfTest`.
 
 ## 5. Modo Juego `v11` (`Modo Ultra 1080p Anti-Stutter`, `VRAM-Safe 1080p`, `720p 60 FPS`)
 - Carpeta: `C:\Users\Josep\.gemini\antigravity\scratch\optimizar-ram\`

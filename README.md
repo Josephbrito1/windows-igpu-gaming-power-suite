@@ -14,7 +14,7 @@ Incluye tres lanzadores visuales con sprites pixel art (**Oshawott**, **Piplup**
 | :--- | :---: | :--- | :---: |
 | **Modo Juego `v11`** | Oshawott animado | 3 perfiles XML (**`Modo Ultra 1080p Anti-Stutter`**, `VRAM-Safe 1080p`, `720p 60 FPS`) y `fh4-guardian.exe` `v11` (`AboveNormal`, `EcoQoS OFF`, `520 MB / 90 s`). | `~4 MB` (solo jugando) |
 | **Optimizador Universal** | Togekiss animado | Escanea juegos Steam/Epic o cualquier `.exe`, detecta motor (UE3/4/5, Unity, Source, REDengine), aplica ajustes reversibles `.bak` + DXGI Flip-Model y elige el guardián ideal (`Arena60`, `OpenWorldVRAM`, `IndieLight`). | `~4 MB` (solo jugando) |
-| **Modo Trabajo** | Piplup animado | Cierra residuos de juego, restaura el plan `Balanced` en AC, abre utilidades laborales y Brave Work sin duplicar pestañas. | `0 MB` (se cierra en 4 s) |
+| **Modo Trabajo `v3`** | Piplup animado | Cierra residuos de juego, abre `Brave Work (Profile 4)` aislado (5 pestañas desde config local + auto-login seguro por `UIAutomation`), fija `Notepad` con PowerToys Always On Top y se cierra en 4 s. | `0 MB` (se cierra en 4 s) |
 | **Modo Apagón `v2`** | Snorlax | Plan de energía DC personalizado + `EcoQoS` + vigilante nativo C# `WM_POWERBROADCAST` con Guardián Eco-Pasivo (`120 s`, solo en batería, `Window-Safe`). | `~0.5–2 MB` |
 | **Modo Router `v5`** | Mew & Mewtwo animados | Selector de 3 perfiles para router `Nokia G-0126G-A` (`UltraLigero`, `Medio`, `UltraRapido`), bóveda cifrada DPAPI+AES+HMAC, arranque desde Antigravity cerrado (`20 s`), auto-chat **`gemini-helium-low`**, clave en portapapeles (`90 s`) y **auto-eliminación del chat al terminar sin errores**. | `0 MB` (launcher) / `~2 MB` (trigger opcional) |
 | **Medidor de Contexto** | — | Lee el uso de tokens de `transcript.jsonl` (`Ver-Contexto.ps1`, `-NoGui` opcional). | `0 MB` |
@@ -57,12 +57,15 @@ En equipos con `8 GB RAM` e iGPU Intel, el juego reportaba crashes `0xc0000005` 
 
 ---
 
-## 2. Modo Trabajo (Piplup animado)
+## 2. Modo Trabajo `v3` (Piplup animado)
 
-- Cierra `ForzaHorizon4`, `Steam` y `fh4-guardian` si quedaron abiertos.
+- Cierra `ForzaHorizon4`, `Steam`, `fh4-guardian` y `universal-game-guardian` si quedaron abiertos.
 - Si el equipo está conectado a AC, restaura el plan `Balanced` y sincroniza `Modo Apagón`.
 - Libera temporales desbloqueados (sin tocar `D3DSCache` ni `ShaderCache`) y recorta procesos secundarios.
-- Lanza tus herramientas de trabajo si no están abiertas y abre `Brave Work (Profile 4)` sin duplicar pestañas.
+- Abre tus herramientas de trabajo (`PowerToys` + `PowerToys.AlwaysOnTop`, `NetBird`, `ODB-Client`, `LogCounter`) y **`Brave Work (Profile 4)`** detectándolo por línea de comandos (no se detiene si Brave Personal está abierto) sin duplicar pestañas.
+- **Auto-login nativo seguro:** respalda `Profile 4\Preferences` una vez, habilita `credentials_enable_service` / `credentials_enable_autosignin` y usa `UIAutomationClient` para confirmar login **únicamente** cuando detecta un campo de contraseña real (sin leer ni descifrar credenciales).
+- **Notepad siempre visible:** abre el `Notepad` clásico (reutilizando si ya está abierto) y lo fija con PowerToys `Always On Top` (`Win+Ctrl+T`) verificando `WS_EX_TOPMOST` antes de pulsar para no desanclarlo (con respaldo Win32 `HWND_TOPMOST`).
+- Incluye autoprueba segura `-SelfTest` (`powershell -NoProfile -ExecutionPolicy Bypass -File .\modo-trabajo.ps1 -SelfTest`).
 
 ### Configuración de URLs privadas
 Las URLs personales o laborales **no se versionan en Git**. Copia la plantilla y edítala localmente:
