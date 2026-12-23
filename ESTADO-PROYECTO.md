@@ -12,8 +12,9 @@
 ## 2. Router (`Nokia G-0126G-A` + Mini UPS 10,000 mAh) y Modo Router (Mew & Mewtwo)
 - Panel `http://192.168.0.1` en modo actual **`UltraLigero`**: banda `5 GHz` (160 MHz) desactivada, `2.4 GHz` SSID `Friday` activo al **`25%` TX** en modo **`802.11g/n`** (`MU-MIMO OFF`, `WPS OFF`, quita el `6` de Wi-Fi 6 en móviles), `LEDs OFF` y `UPnP/DLNA OFF`.
 - Consumo reducido de ~`7.8 W` → ~`5.2 W` → **~`4.8–5.0 W`** (~6.3–6.6 h de autonomía en Mini UPS nuevo; ~8.0–8.5 h si se apaga `2.4 GHz` usando Ethernet `100 Mbps`).
-- **Lanzador visual `Modo Router v4` (Mew & Mewtwo animados + Auto-Chat `Gemini Helium (Low)` + Login Rápido):** `modo-router.ps1` + `Abrir-ModoRouter.vbs` + acceso directo `C:\Users\Josep\OneDrive\Desktop\Modo Router.lnk` (`mew-mewtwo-router.ico`).
-  - **Auto-Chat oficial (`modo-router-trigger`):** sidecar `"command"` de Antigravity (`C:\Users\Josep\.gemini\config\sidecars\modo-router-trigger\sidecar.json` + `watch-trigger.ps1`, espejo en `sidecars\modo-router-trigger\`) que usa **`--model=gemini-helium-low`** (con respaldo `flash_lite`) para abrir siempre **`Gemini Helium (Low)`** en vez de `Orchestrator (Carbon)`.
+- **Lanzador visual `Modo Router v5` (Mew & Mewtwo animados + Auto-Chat `Gemini Helium (Low)` + Auto-Limpieza + Arranque en frío):** `modo-router.ps1` + `Abrir-ModoRouter.vbs` + acceso directo `C:\Users\Josep\OneDrive\Desktop\Modo Router.lnk` (`mew-mewtwo-router.ico`).
+  - **Auto-Chat oficial (`modo-router-trigger`):** sidecar `"command"` de Antigravity (`watch-trigger.ps1`) que espera en frío hasta `12 s` a que arranque `LanguageServer`, crea el chat via `ConversationService/CreateConversation` con **`gemini-helium-low`** y **elimina automáticamente el chat temporal ~8 s después de completarse sin errores** (via `.router-chat-done.json`; si hubo error, lo conserva).
+  - **Arranque desde Antigravity cerrado:** `modo-router.ps1` lanza `Antigravity.exe`, invoca `antigravity://open` para abrir la ventana Hub visible y espera dinámicamente hasta **`20 s`** el ACK de `watch-trigger.ps1`.
   - **Login en 1 clic sin perder tiempo:** al despachar un perfil, deja la clave copiada automáticamente al portapapeles (`StagePass90s`, auto-borrado a los `90 s`) y abre una barra flotante compacta (`Show-QuickLoginHelper`, `75 s`) con botones **`1. Copiar Usuario`** y **`2. Copiar Clave`**.
   - **Verificación sandboxed sin popups:** `MintTicket` escribe una prueba pública sin secretos (`.router-ticket-grant.json`, ignorada en Git) para que `VerifyAndBurnTicket` valide y queme (`Burn-on-Read`) el ticket dentro del sandbox sin pedir `BypassSandbox: true`.
   - **1. `UltraLigero` (Mew):** `5 GHz OFF`, `2.4 GHz 25% TX`, `802.11g/n` (`MU-MIMO OFF`) + red `Friday` en uso medido (`cost=Fixed`) para frenar descargas automáticas de fondo en Windows.
@@ -47,10 +48,17 @@
 - Abre `PowerToys`, `NetBird`, `ODB-Client.exe` (sin consola visible), `LogCounter` y `Brave Work (Profile 4)` sin duplicar pestañas; URLs laborales externalizadas en `work-urls.local.json` (excluido de Git; plantilla en `work-urls.example.json`).
 - Saluda a **Joseph** con Piplup animado y se cierra solo en 4 s (`0 MB` en segundo plano).
 
-## 5. Modo Juego `v10` (3 Perfiles: `Modo Ultra 1080p`, `VRAM-Safe 1080p`, `720p 60 FPS`)
+## 5. Modo Juego `v11` (`Modo Ultra 1080p Anti-Stutter`, `VRAM-Safe 1080p`, `720p 60 FPS`)
 - Carpeta: `C:\Users\Josep\.gemini\antigravity\scratch\optimizar-ram\`
 - Acceso directo: `C:\Users\Josep\OneDrive\Desktop\Modo Juego.lnk` (`Abrir-ModoJuego.vbs` → `modo-juego.ps1`).
-- Guardián nativo C#: `fh4-guardian.exe` `v10` (`fh4-guardian.cs`, ~4 MB RAM, umbral elevado a **`750 MB / 30 s`** para proteger el `VRAM_BUDGET` dinámico WDDM en `Modo Ultra`, rotación de log `>512 KB`, bloqueo periódico de overlays).
+- Guardián nativo C#: `fh4-guardian.exe` `v11` (`fh4-guardian.cs`, ~4 MB RAM): eleva `ForzaHorizon4.exe` a **`AboveNormal` + `EcoQoS OFF`**, umbral ajustado a **`520 MB` con cooldown de `90 s`** (emergencia `< 320 MB`) tras detectar que `750 MB/30 s` disparó `90` recortes en `49.2 min` (`0` crashes).
+- **Optimización Anti-Stutter en `Modo Ultra 1080p · 30 FPS`:** mantiene intactas texturas `Medium` (`550 MB`), `Anisotropic=2`, `ShadowQuality=1`, `SSAO=1`, `ShaderQuality=1` (`FWDPlusQuality=High`), `LensEffects=1` (`GodRays`, `SunFlare`, `Bloom`), `SSRQuality=1` y tu auto HD `2048p`, cambiando `CubemapResolution=0` (ahorra 6 cámaras dinámicas por frame), `UseScreenAreaTests=1`, `DepthOfField=0` y `CarLODThresholds lod1=0 lod2=1 lod3=2` para los 12 rivales.
+
+## 5B. Optimizador Universal de Juegos (Togekiss pixel art animado)
+- Carpeta: `C:\Users\Josep\.gemini\antigravity\scratch\optimizar-ram\optimizador-juegos\`
+- Acceso directo: `C:\Users\Josep\OneDrive\Desktop\Optimizador de Juegos.lnk` (`Abrir-OptimizadorJuegos.vbs` → `optimizador-juegos.ps1`, icono `togekiss-optimizador.ico`).
+- Escáner y motor `GameAnalyzer.ps1`: autodetecta Steam/Epic (ej. `Mortal Kombat 11` → `Unreal Engine 3`, perfil `Arena60`, crash dump `.dmp` de `362 MB`) y cualquier `.exe` manual; aplica y restaura backups `.togekiss.bak`, Flip-Model DXGI y optimizaciones por motor.
+- Guardián nativo parametrizable `universal-game-guardian.exe` (`universal-game-guardian.cs`, ~4 MB RAM): perfiles `Arena60` (`450 MB / 90 s`), `OpenWorldVRAM` (`540 MB / 75 s`) e `IndieLight` (`380 MB / 120 s`), todos con `AboveNormal` + `EcoQoS OFF` en el juego.
 - **Nuevo perfil `Modo Ultra 1080p · 30 FPS` (`UserConfigSelections-ultra-1080p-30fps.xml`):**
   - Basado en la telemetría real (`2026-12-19`, `TEX=High` 850 MB llenó `3345/3345MB` a los `28.9 min`, mientras `Medium` 550 MB ahorra **`300 MB`**).
   - Texturas **`Medium` (`550 MB` pool, `DropQualityLevels=1`)** + **Filtrado Anisotrópico (`Anisotropic=2`, `0 MB` VRAM)**, geometría `EnvDetail=2`, vegetación `ProceduralQuality=1`, sombras `Low` (`16 taps`, `CloudShadow=1`) + **`SSAO=1` (oclusión ambiental)**, iluminación **`ShaderQuality=1` (`FWDPlusQuality=High`, `TerrainParallax=Medium`) + `LensEffects=1` (`GodRays`, `SunFlare`, `Bloom`)**, reflejos **`CubemapResolution=1` + `SSRQuality=1` (`Low`)** y carro HD **`CarLOD=1` (`2048p`)** a **30 FPS bloqueados**, manteniendo `MSAA=0`, `FXAA=1`, `MirrorQuality=0`, `WindshieldReflectionQuality=0` y `DeformableSnowQuality=0`.

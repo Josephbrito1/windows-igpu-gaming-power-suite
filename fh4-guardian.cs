@@ -14,7 +14,9 @@ namespace FH4Guardian
         private static readonly string LogPath = ResolveLogPath();
         private const long MaxLogBytes = 512L * 1024L;
         private const int MaxLogLinesKeep = 400;
-        private const int RamReliefThresholdMB = 750;
+        private const int RamReliefThresholdMB = 520;
+        private const int RamEmergencyThresholdMB = 320;
+        private const int RamReliefCooldownSec = 90;
 
         private static string ResolveLogPath()
         {
@@ -175,6 +177,56 @@ namespace FH4Guardian
                 return (long)(mem.ullAvailPhys / (1024UL * 1024UL));
             }
             return 0;
+        }
+
+        private static void BoostGameProcess()
+        {
+            Process[] procs = null;
+            try
+            {
+                procs = Process.GetProcessesByName("ForzaHorizon4");
+                if (procs == null) return;
+                for (int i = 0; i < procs.Length; i++)
+                {
+                    try
+                    {
+                        if (procs[i].PriorityClass != ProcessPriorityClass.AboveNormal)
+                        {
+                            procs[i].PriorityClass = ProcessPriorityClass.AboveNormal;
+                        }
+                    }
+                    catch { }
+                    IntPtr hProc = IntPtr.Zero;
+                    try
+                    {
+                        hProc = OpenProcess(PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION, false, procs[i].Id);
+                        if (hProc != IntPtr.Zero)
+                        {
+                            PROCESS_POWER_THROTTLING_STATE ecoOff = new PROCESS_POWER_THROTTLING_STATE();
+                            ecoOff.Version = 1;
+                            ecoOff.ControlMask = 1;
+                            ecoOff.StateMask = 0;
+                            SetProcessInformation(hProc, ProcessPowerThrottling, ref ecoOff, (uint)Marshal.SizeOf(typeof(PROCESS_POWER_THROTTLING_STATE)));
+                        }
+                    }
+                    catch { }
+                    finally
+                    {
+                        if (hProc != IntPtr.Zero) CloseHandle(hProc);
+                    }
+                }
+            }
+            catch { }
+            finally
+            {
+                if (procs != null)
+                {
+                    for (int i = 0; i < procs.Length; i++)
+                    {
+                        try { procs[i].Dispose(); } catch { }
+                    }
+                }
+            }
         }
 
         private static bool IsFH4Running()
@@ -468,13 +520,14 @@ namespace FH4Guardian
                 if (!fh4Started)
                 {
                     long availTimeout = GetAvailPhysMB();
-                    AppendLog(string.Format("[{0}] v10-guardian: FH4 no inicio en 180s. Libre={1}MB",
+                    AppendLog(string.Format("[{0}] v11-guardian: FH4 no inicio en 180s. Libre={1}MB",
                         DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), availTimeout));
                     return 0;
                 }
 
                 // 2. Primer pase temprano (12s) y segundo pase (25s total) antes de cargar el mundo/carros
                 Thread.Sleep(12000);
+                BoostGameProcess();
                 KillByNames(InitialKillNames);
                 DemoteMemoryPriority(InitialDemoteNames, true);
                 TrimWorkingSets(TrimNames);
@@ -483,16 +536,18 @@ namespace FH4Guardian
                 Thread.Sleep(13000);
                 if (IsFH4Running())
                 {
+                    BoostGameProcess();
                     DemoteMemoryPriority(LoopDemoteNames, true);
                     TrimWorkingSets(TrimNames);
                     TrimSelf();
                 }
 
                 long readyMB = GetAvailPhysMB();
-                AppendLog(string.Format("[{0}] v10-guardian: FH4 activo (proteccion 750MB/30s, overlays bloqueados, explorer intacto). Listo={1}MB",
+                AppendLog(string.Format("[{0}] v11-guardian: FH4 activo (AboveNormal, EcoQoS OFF, 520MB/90s anti-stutter). Listo={1}MB",
                     DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), readyMB));
 
                 DateTime sessionStart = DateTime.Now;
+                DateTime lastReliefUtc = DateTime.MinValue;
                 long minAvailMB = readyMB;
                 int reliefCount = 0;
                 int tickCount = 0;
@@ -550,9 +605,12 @@ namespace FH4Guardian
                             minAvailMB = availMB;
                         }
 
-                        if (availMB > 0 && availMB < RamReliefThresholdMB)
+                        bool isEmergency = (availMB > 0 && availMB < RamEmergencyThresholdMB);
+                        bool cooldownReady = ((DateTime.UtcNow - lastReliefUtc).TotalSeconds >= RamReliefCooldownSec);
+                        if (isEmergency || (availMB > 0 && availMB < RamReliefThresholdMB && cooldownReady))
                         {
                             TrimWorkingSets(TrimNames);
+                            lastReliefUtc = DateTime.UtcNow;
                             reliefCount++;
                         }
 
@@ -564,7 +622,7 @@ namespace FH4Guardian
                 long finalMB = GetAvailPhysMB();
                 string hangNote = forcedHangClose ? " [Cierre forzado tras cuelgue 30s]" : "";
                 string crashNote = BuildCrashDiagnostic(sessionLaunchUtc);
-                AppendLog(string.Format("[{0}] v10-guardian: Sesion finalizada ({1:F1} min). MinLibre={2}MB AliviosRAM={3} LibreFinal={4}MB{5}{6}",
+                AppendLog(string.Format("[{0}] v11-guardian: Sesion finalizada ({1:F1} min). MinLibre={2}MB AliviosRAM={3} LibreFinal={4}MB{5}{6}",
                     DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), minutes, minAvailMB, reliefCount, finalMB, hangNote, crashNote));
             }
             catch { }

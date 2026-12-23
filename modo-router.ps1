@@ -26,7 +26,7 @@ $cDot      = [char]0x00B7 # middle dot
 $cArrow    = [char]0x2192 # right arrow
 
 $createdNew = $false
-$mutex = New-Object System.Threading.Mutex($true, 'Local\ModoRouterLauncherV4', [ref]$createdNew)
+$mutex = New-Object System.Threading.Mutex($true, 'Local\ModoRouterLauncherV5', [ref]$createdNew)
 if (-not $createdNew) {
     if (-not $SelfTest) {
         try {
@@ -218,11 +218,11 @@ function Show-QuickLoginHelper {
     $helper.Controls.Add($bar)
 
     $lbl = New-Object System.Windows.Forms.Label
-    $lbl.Text = "Clave YA en portapapeles (Ctrl+V, 90 s)"
+    $lbl.Text = "Abre 'Modo Router' a la izq. | Clave lista (Ctrl+V)"
     $lbl.Location = New-Object System.Drawing.Point(14, 8)
     $lbl.Size = New-Object System.Drawing.Size(320, 22)
     $lbl.ForeColor = [System.Drawing.Color]::FromArgb(167, 243, 208)
-    $lbl.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 8.8)
+    $lbl.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 8.3)
     $helper.Controls.Add($lbl)
 
     $btnX = New-Object System.Windows.Forms.Button
@@ -337,9 +337,12 @@ function Invoke-RouterModeSelection {
         } catch {}
     } else {
         $agExe = "$env:LOCALAPPDATA\Programs\antigravity\Antigravity.exe"
-        if (-not (Get-Process -Name 'Antigravity' -ErrorAction SilentlyContinue) -and (Test-Path $agExe)) {
+        $wasClosed = -not [bool](Get-Process -Name 'Antigravity' -ErrorAction SilentlyContinue)
+        if ($wasClosed -and (Test-Path $agExe)) {
             try { Start-Process -FilePath $agExe } catch {}
         }
+        $maxWaitSteps = if ($wasClosed) { 100 } else { 25 }
+        $openedHubUri = $false
         $vaultDir = Join-Path $env:LOCALAPPDATA 'ModoRouterVault'
         if (Test-Path $vaultDir) {
             $reqTmp = Join-Path $vaultDir 'dispatch-request.tmp'
@@ -354,8 +357,12 @@ function Invoke-RouterModeSelection {
                 } | ConvertTo-Json -Compress
                 [System.IO.File]::WriteAllText($reqTmp, $reqJson, $utf8NoBom)
                 Move-Item -Path $reqTmp -Destination $reqFile -Force
-                for ($i = 0; $i -lt 20; $i++) {
-                    Start-Sleep -Milliseconds 140
+                for ($i = 0; $i -lt $maxWaitSteps; $i++) {
+                    if ($wasClosed -and -not $openedHubUri -and $i -eq 15) {
+                        $openedHubUri = $true
+                        try { Start-Process "antigravity://open" } catch {}
+                    }
+                    Start-Sleep -Milliseconds 200
                     [System.Windows.Forms.Application]::DoEvents()
                     if (Test-Path $ackFile) {
                         $ack = [System.IO.File]::ReadAllText($ackFile, $utf8NoBom) | ConvertFrom-Json
@@ -370,6 +377,9 @@ function Invoke-RouterModeSelection {
                     Remove-Item -Path $reqFile -Force -ErrorAction SilentlyContinue
                 }
             } catch {}
+        }
+        if ($sentDirect -and -not $openedHubUri) {
+            try { Start-Process "antigravity://open" } catch {}
         }
     }
     if ($sentDirect) {
@@ -443,7 +453,7 @@ function Show-MewMewtwoWindow {
         $script:SelfTestStats.MewtwoFrames = $m2Frames.Count
 
         $form = New-Object System.Windows.Forms.Form
-        $form.Text = "Modo Router v4 ${cDot} Mew & Mewtwo"
+        $form.Text = "Modo Router v5 ${cDot} Mew & Mewtwo"
         $form.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::FixedDialog
         $form.MaximizeBox = $false
         $form.MinimizeBox = $false

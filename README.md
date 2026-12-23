@@ -12,10 +12,11 @@ Incluye tres lanzadores visuales con sprites pixel art (**Oshawott**, **Piplup**
 
 | Módulo | Mascota | Función principal | Consumo en segundo plano |
 | :--- | :---: | :--- | :---: |
-| **Modo Juego `v10`** | Oshawott animado | 3 perfiles XML (**`Modo Ultra 1080p · 30 FPS`**, `VRAM-Safe 1080p`, `720p 60 FPS`), limpieza RAM/DNS/CEF y `fh4-guardian.exe` `v10` (`750 MB`). | `~4 MB` (solo jugando) |
+| **Modo Juego `v11`** | Oshawott animado | 3 perfiles XML (**`Modo Ultra 1080p Anti-Stutter`**, `VRAM-Safe 1080p`, `720p 60 FPS`) y `fh4-guardian.exe` `v11` (`AboveNormal`, `EcoQoS OFF`, `520 MB / 90 s`). | `~4 MB` (solo jugando) |
+| **Optimizador Universal** | Togekiss animado | Escanea juegos Steam/Epic o cualquier `.exe`, detecta motor (UE3/4/5, Unity, Source, REDengine), aplica ajustes reversibles `.bak` + DXGI Flip-Model y elige el guardián ideal (`Arena60`, `OpenWorldVRAM`, `IndieLight`). | `~4 MB` (solo jugando) |
 | **Modo Trabajo** | Piplup animado | Cierra residuos de juego, restaura el plan `Balanced` en AC, abre utilidades laborales y Brave Work sin duplicar pestañas. | `0 MB` (se cierra en 4 s) |
 | **Modo Apagón `v2`** | Snorlax | Plan de energía DC personalizado + `EcoQoS` + vigilante nativo C# `WM_POWERBROADCAST` con Guardián Eco-Pasivo (`120 s`, solo en batería, `Window-Safe`). | `~0.5–2 MB` |
-| **Modo Router `v4`** | Mew & Mewtwo animados | Selector de 3 perfiles para router `Nokia G-0126G-A` (`UltraLigero`, `Medio`, `UltraRapido`), bóveda cifrada DPAPI+AES+HMAC, tickets de un solo uso con prueba sandboxed, auto-chat **`gemini-helium-low`**, clave automática en portapapeles (`90 s`) y barra de login en 1 clic. | `0 MB` (launcher) / `~2 MB` (trigger opcional) |
+| **Modo Router `v5`** | Mew & Mewtwo animados | Selector de 3 perfiles para router `Nokia G-0126G-A` (`UltraLigero`, `Medio`, `UltraRapido`), bóveda cifrada DPAPI+AES+HMAC, arranque desde Antigravity cerrado (`20 s`), auto-chat **`gemini-helium-low`**, clave en portapapeles (`90 s`) y **auto-eliminación del chat al terminar sin errores**. | `0 MB` (launcher) / `~2 MB` (trigger opcional) |
 | **Medidor de Contexto** | — | Lee el uso de tokens de `transcript.jsonl` (`Ver-Contexto.ps1`, `-NoGui` opcional). | `0 MB` |
 
 ---

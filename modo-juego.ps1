@@ -37,12 +37,12 @@ $cDot      = [char]0x00B7 # middle dot
 
 # Mutex de instancia unica
 $createdNew = $false
-$mutex = New-Object System.Threading.Mutex($true, "Local\ModoJuegoLauncherV10", [ref]$createdNew)
+$mutex = New-Object System.Threading.Mutex($true, "Local\ModoJuegoLauncherV11", [ref]$createdNew)
 if (-not $createdNew) {
     if (-not $SelfTest) {
         try {
             $ws = New-Object -ComObject WScript.Shell
-            [void]$ws.Popup("Modo Juego ya se est${cAacute} ejecutando.", 3, "Modo Juego v10", 64)
+            [void]$ws.Popup("Modo Juego ya se est${cAacute} ejecutando.", 3, "Modo Juego v11", 64)
         } catch {}
     }
     exit 0
@@ -105,6 +105,7 @@ function Test-Fh4ProfileXml {
                 @{ Name = 'SSAO';            Expected = '1'; Actual = $selMap['SSAO'] },
                 @{ Name = 'SSRQuality';      Expected = '1'; Actual = $selMap['SSRQuality'] },
                 @{ Name = 'Anisotropic';     Expected = '2'; Actual = $selMap['Anisotropic'] },
+                @{ Name = 'CubemapResolution'; Expected = '0'; Actual = $selMap['CubemapResolution'] },
                 @{ Name = 'MSAA';            Expected = '0'; Actual = $selMap['MSAA'] },
                 @{ Name = 'DeformableSnowQuality'; Expected = '0'; Actual = $selMap['DeformableSnowQuality'] },
                 @{ Name = 'StreamingPoolSizeMB'; Expected = '550'; Actual = [string]$doc.UserConfig.settings.EnvStreamingTex.StreamingPoolSizeMB },
@@ -262,7 +263,7 @@ function Show-OshawottSelector {
 
     try {
         $form = New-Object System.Windows.Forms.Form
-        $form.Text = "Modo Juego v10 ${cDot} Forza Horizon 4"
+        $form.Text = "Modo Juego v11 ${cDot} Forza Horizon 4"
         $form.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::FixedDialog
         $form.MaximizeBox = $false
         $form.MinimizeBox = $false
@@ -837,12 +838,12 @@ try {
     Start-Sleep -Seconds 2
     $freeAfter = Get-FreeRamMB
     $utf8NoBomLog = New-Object System.Text.UTF8Encoding($false)
-    $logLine = ("[{0}] v10: Lanzado FH4 ({1}) + Guardian nativo. Antigravity={2} Antes={3}MB Despues={4}MB Limpiado={5}MB" -f $startTime.ToString("yyyy-MM-dd HH:mm:ss"), $profileLabel, $antigravityState, $freeBefore, $freeAfter, $tempFreedMB)
+    $logLine = ("[{0}] v11: Lanzado FH4 ({1}) + Guardian nativo. Antigravity={2} Antes={3}MB Despues={4}MB Limpiado={5}MB" -f $startTime.ToString("yyyy-MM-dd HH:mm:ss"), $profileLabel, $antigravityState, $freeBefore, $freeAfter, $tempFreedMB)
     [System.IO.File]::AppendAllText($logPath, $logLine + [Environment]::NewLine, $utf8NoBomLog)
 
     if ($ws) {
-        $msg = "Perfil aplicado: $profileLabel (v10)`nAntigravity: $antigravityState`nRAM libre antes: $freeBefore MB`nRAM libre ahora: $freeAfter MB`nTemporales limpiados: $tempFreedMB MB`nGuardi${cAacute}n nativo v10 activo (umbral 750 MB)."
-        [void]$ws.Popup($msg, 5, "Modo Juego v10", 64)
+        $msg = "Perfil aplicado: $profileLabel (v11 Anti-Stutter)`nAntigravity: $antigravityState`nRAM libre antes: $freeBefore MB`nRAM libre ahora: $freeAfter MB`nTemporales limpiados: $tempFreedMB MB`nGuardi${cAacute}n nativo v11 activo (AboveNormal, 520MB/90s)."
+        [void]$ws.Popup($msg, 5, "Modo Juego v11", 64)
     }
 } finally {
     if ($mutex) {

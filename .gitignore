@@ -12,6 +12,9 @@ state.json
 *Vault*
 *ticket*
 .router-ticket-grant.json
+.router-chat-done.json
+optimizador-juegos/*.log
+optimizador-juegos/*.bak
 *.bin
 *.key
 *.sha256
